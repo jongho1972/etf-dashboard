@@ -312,13 +312,13 @@ WRITE_SCHEMA = {
 }
 
 
-def write_cards(r1_all, final, weak_syms):
+def write_cards(r1_all, final, weak_syms, neg_syms):
     lines = []
     for b, lst in final.items():
         for p in lst:
             yes = "; ".join(f"{n}: {r}" for n, r in p["yes"])
             no = "; ".join(f"{n}: {r}" for n, r in p["no"]) or "없음"
-            weak = " | 최근 부진" if p["symbol"] in weak_syms else ""
+            weak = (" | 최근 부진" if p["symbol"] in weak_syms else "") + (" | 1Y 총수익 마이너스" if p["symbol"] in neg_syms else "")
             lines.append(f"{b} | {p['symbol']} | {p['name']} | 찬성 {p['votes']}/3{weak}\n  찬성: {yes}\n  반대: {no}")
     r1 = "\n\n".join(f"### {r['expert']['name']}\n{r['text']}" for r in r1_all)
     system = "당신은 ETF 추천 패널의 편집자다. 전문가 의견을 일반 투자자가 읽기 쉬운 한국어로 다듬는다. " + GUARDRAIL
@@ -328,7 +328,7 @@ def write_cards(r1_all, final, weak_syms):
         "- market_summary: 이번 주 시장 판단 1문장(60자 이내)\n"
         "- expert_views: 전문가별 핵심 의견 1문장(60자 이내), key는 macro/income/risk\n"
         "- picks: 위 통과 종목 전부. reason은 이 묶음에 맞는 강점 1문장(50자 이내, 위험은 넣지 않음), "
-        "caution은 투자 전 유의할 위험 1문장(40자 이내, 없으면 빈 문자열, '최근 부진' 표시 종목은 반드시 최근 부진과 그 원인을 담는다), "
+        "caution은 투자 전 유의할 위험 1문장(40자 이내·아래 표시 종목은 60자 이내, 없으면 빈 문자열, '최근 부진' 표시 종목은 반드시 최근 부진과 그 원인을, '1Y 총수익 마이너스' 표시 종목은 반드시 최근 1년 총수익이 마이너스라는 점과 그 원인(예: 환율, 업황)을 담는다. 둘 다 표시되면 하나로 합쳐 쓴다), "
         "dissent는 반대 의견 1문장(반대가 없으면 빈 문자열, 화면에 '반대 의견' 라벨이 붙으므로 '~반대 의견이 있습니다'로 끝내지 않는다)\n"
         "- 수치는 쓰지 않는다(화면이 최신 수치를 따로 보여준다).\n"
         "- 문장 끝은 대시보드 문구와 같은 존칭으로 통일한다(예: '~에 적합합니다', '~위험이 있습니다').\n"
@@ -389,7 +389,8 @@ def main(dry_run=False):
     print("합의 통과:", {b: [p["name"] for p in v] for b, v in final.items()})
 
     weak_syms = set(cand.loc[cand["최근"] == "부진", "Symbol"])
-    text = write_cards(r1_all, final, weak_syms)
+    neg_syms = set(cand.loc[cand["1Y총수익률"] < 0, "Symbol"])
+    text = write_cards(r1_all, final, weak_syms, neg_syms)
     reasons = {(p["bundle"], p["symbol"]): p for p in text["picks"]}
     views = {v["key"]: v["view"] for v in text["expert_views"]}
     src = {r["expert"]["key"]: r["sources"] for r in r1_all}
