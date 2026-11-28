@@ -1,20 +1,21 @@
-"""전문가 3인 합의 추천 생성 (주 1회, GitHub Actions).
+"""목적별 ETF 추천 생성 (주 1회, GitHub Actions). 순위는 코드, AI는 제외 검토·문구만 (2026-11-29 개편).
 
 흐름
-  1. 후보 표(코드): 시총·상장기간·레버리지 필터 + 같은 상품 중복 제거 후 전체. 배당·성장·대표·방어 기준은 '주목' 열로만 표시
-  2. 1라운드: 전문가 3명이 웹 검색으로 시장 상황을 확인하고 묶음별 종목 제안 (병렬)
-  3. 2라운드: 제안된 종목 전체에 3명이 각각 찬반 투표 (병렬, 구조화 출력)
-  4. 합의 판정(코드): 찬성 2표 이상만 남김 — AI가 합의 여부를 쓰지 않는다
-  5. 정리: 카드 문구(이유·반대 의견·시장 요약)만 AI가 작성
+  1. 후보(코드): 시총·상장기간·레버리지 필터 + 같은 상품 중복 제거 → 묶음 자격(`자격` 열)
+  2. 1차 명단(코드): 묶음마다 목적 순위(`RANKERS`) 상위 SHORTLIST_N개. 한 종목은 앞 묶음 하나에만
+  3. 제외 검토(AI 3명, 병렬): 웹 검색으로 구조 위험을 확인해 종목마다 keep/exclude/unsure + 근거
+  4. 최종 선정(코드): 근거 있는 exclude가 MIN_EXCLUDE표 이상이면 제외, 나머지를 순위대로 MAX_PICKS개.
+     직전 추천 종목은 순위 HOLD_RANK 안이면 우선 유지(주간 교체 완화)
+  5. 문구: 카드 이유·유의·소수 의견만 AI가 작성
   6. 검증 통과 시 expert_picks.json 저장, 실패 시 기존 파일 유지 + 종료코드 1
 
 카드의 수치(배당률·수익률·시총)는 json에 넣지 않고 app.py가 스냅샷에서 직접 읽는다.
+이전 구조(AI 제안 → 찬반 투표로 선정)는 목적(예: 월배당 최대)보다 투표 성향이 결과를 정해 바꿨다.
 
-사용: python expert_picks.py [--dry-run]   (ANTHROPIC_API_KEY 필요)
+사용: python expert_picks.py [--dry-run | --shortlist]   (--shortlist는 API 없이 1차 명단만 출력)
 """
 import json
 import sys
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -24,13 +25,16 @@ import pandas as pd
 
 BASE = Path(__file__).resolve().parent
 PARQUET = BASE / "etf_data.parquet"
+WEEKLY = BASE / "etf_weekly.parquet"   # build_snapshot.py가 저장하는 1년 주간 총수익률(열=Symbol)
 OUT = BASE / "expert_picks.json"
 
 MODEL = "claude-opus-5-5"
 KST = timezone(timedelta(hours=9))
 MIN_CAP = 1000          # 시총(억원)
-MIN_VOTES = 2           # 3명 중 찬성 수
 MAX_PICKS = 3           # 묶음당 최대 종목 수
+SHORTLIST_N = 6         # 묶음당 AI 검토에 올리는 순위 상위 수
+MIN_EXCLUDE = 2         # 3명 중 근거 있는 제외 판정이 이 수 이상이면 제외
+HOLD_RANK = 5           # 직전 추천 종목은 순위가 이 안이면 우선 유지
 HISTORY_KEEP = 26       # 이력 보관 주 수
 PRICE_IN, PRICE_OUT, PRICE_SEARCH = 4, 20, 0.01   # $/1M 토큰, $/검색 (비용 로그용)
 # select_default.MONTHLY_LABELS와 같은 값. 그 모듈은 yfinance를 import해 생성 워크플로에 쓰지 않는다
@@ -47,6 +51,15 @@ INCOME_MAX_DD = -25        # 1Y최대낙폭 하한(%) — 최근 1년 안에 산
 SINGLE_STOCK_PAT = (r"팔란티어|테슬라|엔비디아|애플|마이크로소프트|아마존|메타|알파벳|구글|브로드컴|"
                     r"코인베이스|스트래티지|삼성전자|SK하이닉스|현대차")
 DEF_ELIG_CORR, DEF_ELIG_VOL, DEF_ELIG_DD = 0.3, 10, -15   # 방어: 주식상관 이하·1Y변동성 이하·1Y최대낙폭 초과
+# 장기 성장(2026-11-29 A안): 광범위 시장 지수형만. 2년 수익률 순위는 테마 급등(기간 효과)이 그대로 1위가 돼
+# 10년 보유 목적과 어긋났다. 이름 끝이 시장 대표 지수명인 상품만 받고 커버드콜·채권혼합·액티브(종목 선택형)는 뺀다
+GROWTH_BROAD_PAT = (r"200(?:TR)?$|200 ?TR$|코스피$|코스닥150$|S&P500(?:TR)?(?:\(H\))?$|나스닥100(?:\(H\))?$|"
+                    r"MSCI ?선진국|전세계|토탈월드|다우존스30$")   # 미국배당다우존스는 배당 100종목 팩터 지수라 제외(11-29 검토)
+GROWTH_EXCLUDE_PAT = r"커버드콜|채권|혼합|액티브"
+MIN_WEEKS_CORR = 26  # 상관 최소 표본(build_snapshot.MIN_WEEKS와 같은 값, 그 모듈은 yfinance를 import해 쓰지 않는다)
+# 주간 수익률 상관이 이 이상이면 사실상 같은 지수로 보고 시총 1위만 남긴다. 0.9면 S&P500·나스닥100(0.92)까지
+# 묶여 0.95(KODEX 200·코스피 0.99, S&P500·MSCI선진국 0.97은 묶이고 나스닥100은 따로, 2026-11-29 실측)
+CLUSTER_CORR = 0.95
 
 
 def _income_ok(d: pd.DataFrame) -> pd.Series:
@@ -60,6 +73,11 @@ def _income_ok(d: pd.DataFrame) -> pd.Series:
             & (d["분배추세"].fillna(0) >= INCOME_MIN_TREND)
             & (d["1Y최대낙폭"] > INCOME_MAX_DD)
             & ~d["Name"].str.contains(SINGLE_STOCK_PAT, regex=True))
+
+
+def _growth_ok(d: pd.DataFrame) -> pd.Series:
+    return (d["Name"].str.contains(GROWTH_BROAD_PAT, regex=True)
+            & ~d["Name"].str.contains(GROWTH_EXCLUDE_PAT, regex=True))
 
 
 def _defense_ok(d: pd.DataFrame) -> pd.Series:
@@ -76,15 +94,20 @@ BUNDLES = [
      "ok": _income_ok},
     {"key": "growth", "title": "장기 성장",
      "target": "10년 이상 길게 모아갈 분",
-     "brief": "분배보다 총수익(가격+배당)을 키우는 상품. 저비용 지수형 위주.",
-     "ok": lambda d: pd.Series(True, index=d.index)},
+     "brief": "총수익(가격+배당) 최대. 자격(코드 확인): 광범위 시장 지수형(KOSPI200·코스피·코스닥150·S&P500·나스닥100·"
+              "선진국·전세계·다우존스30)만, 커버드콜·채권혼합·액티브 제외. 같은 시장(주간 상관 0.9 이상)은 시총 1위만 남기고 "
+              "2년 연환산 총수익률 순으로 줄 세운다. 높은 변동성은 장기 보유 전제라 제외 사유가 아니다.",
+     "ok": _growth_ok},
     {"key": "defense", "title": "안정·방어",
      "target": "변동성을 줄이거나 대기 자금을 둘 분",
      "brief": f"하락장 완충·현금성·채권 등 주식과 다르게 움직이는 상품. 자격(코드 확인): 주식상관 {DEF_ELIG_CORR} 이하, "
-              f"1Y변동성 {DEF_ELIG_VOL}% 이하, 1Y최대낙폭 {DEF_ELIG_DD}%보다 얕음.",
+              f"1Y변동성 {DEF_ELIG_VOL}% 이하, 1Y최대낙폭 {DEF_ELIG_DD}%보다 얕음. 목적은 변동성 최소 + 총수익 최대라 "
+              "자기보다 변동성이 낮으면서 1Y 총수익도 높은 상품이 있으면 뺀다(효율적 경계). 남은 상품을 1Y 총수익 순으로 줄 세운다.",
      "ok": _defense_ok},
 ]
 BUNDLE_KEYS = [b["key"] for b in BUNDLES]
+# 1차 명단을 뽑는 순서. 앞 묶음에 들어간 종목은 뒤 묶음에서 뺀다(성장은 자격 조건이 없어 마지막)
+SHORTLIST_ORDER = ["income", "defense", "growth"]
 
 EXPERTS = [
     {"key": "macro", "name": "거시·자산배분",
@@ -155,7 +178,8 @@ TABLE_COLS = {"Symbol": "코드", "Name": "상품명", "분류": "분류", "시�
               "1Y총수익률": "1Y총수익", "2Y연환산총수익률": "2Y연환산총수익(상장 2년 미만 -)",
               "3M총수익률": "3M총수익", "1Y변동성": "1Y변동성", "1Y최대낙폭": "1Y최대낙폭",
               "1Y수익률": "1Y주가", "2Y수익률": "2Y주가(상장 2년 미만 -)",
-              "1Y보유원금유지율": "1Y보유원금유지율(1년 보유 시 원금 이상이었던 비율)", "분배추세": "분배추세(최근3회/12회 평균-1)",
+              "1Y보유원금유지율": "1Y보유원금유지율(월배당 자격용, 분배락으로 주가가 빠지는 채권·현금형은 해석 안 함)",
+              "분배추세": "분배추세(월배당 최근3회/12회 평균-1)",
               "주식상관": "주식상관(KOSPI200·S&P500 중 큰 값)", "배당일": "배당주기",
               "주목": "주목(배당=월배당 배당률 상위·성장=1Y·2Y·위험조정 상위·대표=분류별 시총 상위·방어=저상관·저변동)",
               "최근": f"최근(부진=3M총수익이 같은 분류 중앙값보다 {-WEAK_GAP}%p 이상 낮음)",
@@ -168,10 +192,11 @@ def _cell(col, v) -> str:
     return str(v)
 
 
-def candidates_table(c: pd.DataFrame) -> str:
-    lines = ["(수치 단위는 %, 시총은 억원, 주식상관은 -1~1)", " | ".join(TABLE_COLS.values())]
-    for r in c[list(TABLE_COLS)].itertuples(index=False):
-        lines.append(" | ".join(_cell(col, v) for col, v in zip(TABLE_COLS, r)))
+def candidates_table(c: pd.DataFrame, extra: dict | None = None) -> str:
+    cols = {**TABLE_COLS, **(extra or {})}
+    lines = ["(수치 단위는 %, 시총은 억원, 주식상관은 -1~1)", " | ".join(cols.values())]
+    for r in c[list(cols)].itertuples(index=False):
+        lines.append(" | ".join(_cell(col, v) for col, v in zip(cols, r)))
     return "\n".join(lines)
 
 
@@ -213,99 +238,135 @@ def call(system, user, *, tools=None, schema=None, effort="medium"):
 usage = []
 
 
-# ── 2. 1라운드: 제안 ───────────────────────────────────────
+# ── 2. 1차 명단 (코드) ─────────────────────────────────────
+# 묶음키 → 점수(클수록 목적에 맞음)
+RANKERS = {
+    "income": lambda d: d["1Y배당률"],                    # 원금 유지 자격 안에서 배당률 최대
+    "growth": lambda d: d["2Y연환산총수익률"].fillna(-1e9),  # 광범위 지수 군집 대표 중 총수익 최대(상장 2년 미만은 맨 뒤)
+    "defense": lambda d: d["1Y총수익률"],                 # 효율적 경계 위에서 총수익 최대
+}
+
+
+def _corr_representatives(d: pd.DataFrame, weekly: pd.DataFrame) -> pd.DataFrame:
+    """시총 큰 순으로 훑어, 이미 고른 대표와 주간 상관 CLUSTER_CORR 이상이면 건너뛴다.
+    환헤지(H)형은 같은 지수여도 환율 때문에 상관이 낮게 나와 이름으로 한 번 더 묶는다."""
+    d = d.sort_values("시총", ascending=False)
+    d = d[~_same_product(d["Name"]).str.replace("(H)", "", regex=False).duplicated()]
+    corr = weekly.reindex(columns=d["Symbol"]).corr(min_periods=MIN_WEEKS_CORR)
+    reps = []
+    for sym in d["Symbol"]:
+        if all(not (corr.at[sym, r] >= CLUSTER_CORR) for r in reps):   # 상관 NaN(표본 부족)은 다른 시장으로 본다
+            reps.append(sym)
+    return d[d["Symbol"].isin(reps)]
+
+
+def _efficient_frontier(d: pd.DataFrame) -> pd.DataFrame:
+    """변동성 낮은 순으로 훑어 1Y 총수익이 지금까지의 최고보다 높은 상품만 남긴다."""
+    d = d.sort_values(["1Y변동성", "1Y총수익률"], ascending=[True, False])
+    return d[d["1Y총수익률"] > d["1Y총수익률"].cummax().shift(fill_value=float("-inf"))]
+
+
+PREFILTERS = {"growth": _corr_representatives, "defense": lambda d, _w: _efficient_frontier(d)}
+
+
+def shortlist(cand: pd.DataFrame, weekly: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """묶음키 → 자격 종목을 점수순으로 정렬한 표(열 '순위'·'묶음' 추가, 상위 SHORTLIST_N개)."""
+    used, out = set(), {}
+    for key in SHORTLIST_ORDER:
+        d = cand[cand["자격"].str.contains(key) & ~cand["Symbol"].isin(used)].copy()
+        if key in PREFILTERS:
+            d = PREFILTERS[key](d, weekly)
+        d["점수"] = RANKERS[key](d)
+        d["묶음"] = key
+        d = d.sort_values("점수", ascending=False).head(SHORTLIST_N)
+        d["순위"] = range(1, len(d) + 1)
+        used |= set(d["Symbol"])
+        out[key] = d
+    return {k: out[k] for k in BUNDLE_KEYS}
+
+
+# ── 3. 제외 검토 (AI 3명) ───────────────────────────────────
 def bundles_brief() -> str:
     return "\n".join(f"- {b['key']} ({b['title']}): {b['brief']}" for b in BUNDLES)
 
 
-def round1(expert, table, today, brief):
-    system = (
-        f"당신은 한국 상장 ETF를 다루는 {expert['name']} 전문가다. 관점: {expert['lens']}\n"
-        "일반 개인 투자자를 위한 목적별 ETF 추천 패널에 참여한다. " + GUARDRAIL
-    )
-    user = (
-        f"오늘은 {today}(KST)다. 웹 검색으로 이번 주 금리·환율·주식시장 상황과 당신 관점에서 중요한 뉴스를 확인하라(검색은 꼭 필요한 만큼만).\n"
-        "그다음 아래 후보 표에서만 골라 묶음별로 2~4개 종목을 제안하라. 표에 없는 종목, '자격' 열에 그 묶음키가 없는 종목은 제안하지 않는다. "
-        "수익률만 보지 말고 2년 성과·변동성·최대낙폭·주식상관(낮을수록 주식과 따로 움직임)도 함께 따진다. '주목' 열은 참고 표시일 뿐이며 표시가 없는 종목도 똑같이 고를 수 있다. "
-        "'최근' 열이 부진인 종목은 일시적 시장 흐름 때문인지 구조적 문제(분배금 축소·지수 변경·업황 훼손 등) 때문인지 확인하고, 제안한다면 이유에 그 판단을 밝힌다.\n\n"
-        f"[묶음]\n{brief}\n\n[후보 표 — 대시보드 스냅샷]\n{table}\n\n"
-        "출력 형식(한국어, 간결하게):\n"
-        "## 시장 판단\n2~3문장\n"
-        "## 제안\n각 줄: 묶음키 | 코드 | 상품명 | 이유 1문장\n"
-        "## 주의할 위험\n1~2문장"
-    )
-    tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 4}]
-    resp, sources = call(system, user, tools=tools)
-    return {"expert": expert, "text": _text(resp), "sources": sources[:5]}
+REVIEW_CHECKS = (
+    "분배 재원(배당·옵션 프리미엄·원본 중 원본 비중), 옵션 매도 비율·행사가·만기, ETF 기초자산과 옵션 기초자산이 같은지, "
+    "합성(스왑 거래상대방), 환헤지(H) 여부, 총보수+기타비용, 괴리율·추적오차, 거래대금, 명칭·운용 방식 변경·상장폐지 공시, "
+    "상장 2년 미만이면 같은 전략의 오래된 상품이 2년 원금을 지켰는지, 운용사·지수 관련 최근 뉴스"
+)
 
-
-def parse_proposals(text, eligible):
-    """eligible: 묶음키 → 그 묶음에 넣을 수 있는 종목코드 집합(후보 표 + 묶음 조건)."""
-    props = set()
-    for line in text.splitlines():
-        parts = [p.strip() for p in line.strip("-* ").split("|")]
-        if len(parts) >= 3 and parts[1] in eligible.get(parts[0], ()):
-            props.add((parts[0], parts[1]))
-    return props
-
-
-# ── 3. 2라운드: 투표 ───────────────────────────────────────
-VOTE_SCHEMA = {
+REVIEW_SCHEMA = {
     "type": "object",
-    "properties": {"votes": {"type": "array", "items": {
-        "type": "object",
-        "properties": {
-            "bundle": {"type": "string", "enum": BUNDLE_KEYS},
-            "symbol": {"type": "string"},
-            "agree": {"type": "boolean"},
-            "reason": {"type": "string"},
-        },
-        "required": ["bundle", "symbol", "agree", "reason"],
-        "additionalProperties": False}}},
-    "required": ["votes"],
+    "properties": {
+        "market_view": {"type": "string"},
+        "reviews": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "bundle": {"type": "string", "enum": BUNDLE_KEYS},
+                "symbol": {"type": "string"},
+                "verdict": {"type": "string", "enum": ["keep", "exclude", "unsure"]},
+                "reason": {"type": "string"},
+                "evidence": {"type": "string"},
+            },
+            "required": ["bundle", "symbol", "verdict", "reason", "evidence"],
+            "additionalProperties": False}},
+    },
+    "required": ["market_view", "reviews"],
     "additionalProperties": False,
 }
 
 
-def round2(expert, r1_all, ballot, table, brief):
-    others = "\n\n".join(f"### {r['expert']['name']} 전문가 1라운드 의견\n{r['text']}" for r in r1_all)
+def review(expert, table, ref, today, brief):
     system = (
-        f"당신은 {expert['name']} 전문가다. 관점: {expert['lens']}\n" + GUARDRAIL
+        f"당신은 한국 상장 ETF를 다루는 {expert['name']} 전문가다. 관점: {expert['lens']}\n"
+        "목적별 ETF 추천의 제외 검토자다. 순위는 코드가 목적에 맞게 이미 매겼고, 당신은 순위를 바꾸지 않는다. "
+        "목적에 맞지 않게 만드는 구조적 위험이나 사실(상품 구조·공시·뉴스)이 있는 종목만 제외를 판정한다. " + GUARDRAIL
     )
     user = (
-        f"[묶음]\n{brief}\n\n패널 3명의 1라운드 의견:\n{others}\n\n[후보 표]\n{table}\n\n"
-        f"[투표 대상 — 묶음키 | 코드 | 상품명]\n{ballot}\n\n"
-        "투표 대상의 모든 줄에 대해, 그 종목이 해당 묶음의 목적에 맞는 추천으로 적절한지 당신 관점에서 찬성/반대를 정하라. "
-        "같은 묶음에 비슷한 상품이 겹치면 더 나은 쪽만 찬성한다. 후보 표 '최근' 열이 부진인 종목은 부진 원인이 해소될 일시적 요인인지도 따진다. reason은 한국어 1문장(40자 안팎)."
+        f"오늘은 {today}(KST)다. 웹 검색으로 이번 주 금리·환율·주식시장 상황을 확인하고, 아래 1차 명단 종목을 점검하라"
+        f"(검색은 꼭 필요한 만큼만). 점검 항목: {REVIEW_CHECKS}.\n\n"
+        f"[묶음 목적과 자격]\n{brief}\n\n[1차 명단 — 묶음키·순위 포함, 대시보드 스냅샷]\n{table}\n\n"
+        f"[참고: 월배당 자격에서 빠진 월배당 상품(배당률 {INCOME_MIN_YIELD:g}% 이상) — 같은 전략의 오래된 상품 원금 확인용, 검토 대상 아님]\n{ref}\n\n"
+        "명단의 모든 줄에 verdict를 정하라.\n"
+        "- keep: 목적에 맞고 구조적 문제를 찾지 못함\n"
+        "- exclude: 목적을 해치는 구체적 문제가 있음. '다른 종목이 더 낫다'·'시장 전망이 나쁘다'는 제외 사유가 아니다. "
+        "evidence에 근거 URL이나 후보 표의 어느 수치인지를 반드시 적는다(근거가 비면 제외로 세지 않는다)\n"
+        "- unsure: 점검 항목을 확인하지 못했거나 판단이 엇갈림(제외로 세지 않는다)\n"
+        "reason은 한국어 1문장(50자 안팎). market_view는 당신 관점의 이번 주 시장 판단 2문장."
     )
-    resp, _ = call(system, user, schema=VOTE_SCHEMA)
-    return {"expert": expert, "votes": json.loads(_text(resp))["votes"]}
+    tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 5}]
+    resp, sources = call(system, user, tools=tools, schema=REVIEW_SCHEMA)
+    return {"expert": expert, **json.loads(_text(resp)), "sources": sources[:5]}
 
 
-# ── 4. 합의 판정 (코드) ────────────────────────────────────
-def tally(r2_all, proposals, names):
-    proposer_cnt = Counter(proposals)
-    votes = {k: {"yes": [], "no": []} for k in proposer_cnt}
-    for r in r2_all:
-        for v in r["votes"]:
-            k = (v["bundle"], v["symbol"])
-            if k in votes:
-                votes[k]["yes" if v["agree"] else "no"].append((r["expert"]["name"], v["reason"]))
-    passed = sorted(
-        ({"bundle": b, "symbol": s, "name": names[s], "votes": len(v["yes"]),
-          "proposers": proposer_cnt[(b, s)], **v}
-         for (b, s), v in votes.items() if len(v["yes"]) >= MIN_VOTES),
-        key=lambda p: (-p["votes"], -p["proposers"]))
-    # 같은 종목이 여러 묶음에서 통과하면 찬성이 많은 묶음 하나에만 남긴다
-    final, seen = {b: [] for b in BUNDLE_KEYS}, set()
-    for p in passed:
-        if p["symbol"] not in seen and len(final[p["bundle"]]) < MAX_PICKS:
-            seen.add(p["symbol"])
-            final[p["bundle"]].append(p)
-    return final
+# ── 4. 최종 선정 (코드) ─────────────────────────────────────
+def select(short, reviews, prev_picks):
+    """묶음키 → 최종 종목 dict 목록, 제외 목록. prev_picks: 묶음키 → 직전 추천 종목코드 집합."""
+    by = {}   # (묶음, 코드) → 전문가별 판정
+    for r in reviews:
+        for v in r["reviews"]:
+            by.setdefault((v["bundle"], v["symbol"]), []).append({**v, "expert": r["expert"]["name"]})
+    final, excluded = {}, []
+    for key, d in short.items():
+        rows = []
+        for row in d.itertuples():
+            vs = by.get((key, row.Symbol), [])
+            n_ex = sum(v["verdict"] == "exclude" and v["evidence"].strip() != "" for v in vs)
+            item = {"bundle": key, "symbol": row.Symbol, "name": row.Name, "rank": row.순위, "verdicts": vs,
+                    "keep": sum(v["verdict"] == "keep" for v in vs)}
+            if n_ex >= MIN_EXCLUDE:
+                excluded.append({**item, "reasons": [f'{v["expert"]}: {v["reason"]} ({v["evidence"]})'
+                                                     for v in vs if v["verdict"] == "exclude"]})
+            else:
+                rows.append(item)
+        held = [x for x in rows if x["symbol"] in prev_picks.get(key, set()) and x["rank"] <= HOLD_RANK]
+        rest = [x for x in rows if x not in held]
+        final[key] = sorted((held + rest)[:MAX_PICKS], key=lambda x: x["rank"])
+    return final, excluded
 
 
-# ── 5. 정리 ────────────────────────────────────────────────
+# ── 5. 문구 ────────────────────────────────────────────────
 WRITE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -329,24 +390,23 @@ WRITE_SCHEMA = {
 }
 
 
-def write_cards(r1_all, final, weak_syms, neg_syms):
+def write_cards(reviews, final, brief, weak_syms, neg_syms):
     lines = []
-    for b, lst in final.items():
+    for key, lst in final.items():
         for p in lst:
-            yes = "; ".join(f"{n}: {r}" for n, r in p["yes"])
-            no = "; ".join(f"{n}: {r}" for n, r in p["no"]) or "없음"
-            weak = (" | 최근 부진" if p["symbol"] in weak_syms else "") + (" | 1Y 총수익 마이너스" if p["symbol"] in neg_syms else "")
-            lines.append(f"{b} | {p['symbol']} | {p['name']} | 찬성 {p['votes']}/3{weak}\n  찬성: {yes}\n  반대: {no}")
-    r1 = "\n\n".join(f"### {r['expert']['name']}\n{r['text']}" for r in r1_all)
-    system = "당신은 ETF 추천 패널의 편집자다. 전문가 의견을 일반 투자자가 읽기 쉬운 한국어로 다듬는다. " + GUARDRAIL
+            flags = (" | 최근 부진" if p["symbol"] in weak_syms else "") + (" | 1Y 총수익 마이너스" if p["symbol"] in neg_syms else "")
+            vs = "; ".join(f'{v["expert"]}({v["verdict"]}): {v["reason"]}' for v in p["verdicts"])
+            lines.append(f'{key} | {p["symbol"]} | {p["name"]} | 순위 {p["rank"]}{flags}\n  검토: {vs}')
+    views = "\n".join(f'- {r["expert"]["name"]}: {r["market_view"]}' for r in reviews)
+    system = "당신은 ETF 추천 카드의 편집자다. 검토 의견을 일반 투자자가 읽기 쉬운 한국어로 다듬는다. " + GUARDRAIL
     user = (
-        f"[1라운드 의견]\n{r1}\n\n[합의 통과 종목과 투표 이유]\n" + "\n".join(lines) + "\n\n"
+        f"[묶음 목적과 자격]\n{brief}\n\n[검토자 시장 판단]\n{views}\n\n[최종 종목과 검토 의견]\n" + "\n".join(lines) + "\n\n"
         "작성 규칙:\n"
         "- market_summary: 이번 주 시장 판단 1문장(60자 이내)\n"
-        "- expert_views: 전문가별 핵심 의견 1문장(60자 이내), key는 macro/income/risk\n"
-        "- picks: 위 통과 종목 전부. reason은 이 묶음에 맞는 강점 1문장(50자 이내, 위험은 넣지 않음), "
+        "- expert_views: 검토자별 핵심 의견 1문장(60자 이내), key는 macro/income/risk\n"
+        "- picks: 위 종목 전부. reason은 이 묶음 목적에 맞는 강점 1문장(50자 이내, 위험은 넣지 않음), "
         "caution은 투자 전 유의할 위험 1문장(40자 이내·아래 표시 종목은 60자 이내, 없으면 빈 문자열, '최근 부진' 표시 종목은 반드시 최근 부진과 그 원인을, '1Y 총수익 마이너스' 표시 종목은 반드시 최근 1년 총수익이 마이너스라는 점과 그 원인(예: 환율, 업황)을 담는다. 둘 다 표시되면 하나로 합쳐 쓴다), "
-        "dissent는 반대 의견 1문장(반대가 없으면 빈 문자열, 화면에 '반대 의견' 라벨이 붙으므로 '~반대 의견이 있습니다'로 끝내지 않는다)\n"
+        "dissent는 exclude·unsure 판정이 있으면 그 의견 1문장(없으면 빈 문자열, 화면에 '반대 의견' 라벨이 붙으므로 '~반대 의견이 있습니다'로 끝내지 않는다)\n"
         "- 수치는 쓰지 않는다(화면이 최신 수치를 따로 보여준다).\n"
         "- 문장 끝은 대시보드 문구와 같은 존칭으로 통일한다(예: '~에 적합합니다', '~위험이 있습니다').\n"
         "- 다른 종목을 가리킬 때는 6자리 코드가 아니라 상품명으로 쓴다."
@@ -375,63 +435,65 @@ def _dump(path, out):
     path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n")
 
 
-def main(dry_run=False):
+def main(dry_run=False, shortlist_only=False):
     global client
-    client = anthropic.Anthropic(max_retries=3)
     df = pd.read_parquet(PARQUET)
     asof = str(df["기준일"].max())
     today = datetime.now(KST).strftime("%Y-%m-%d")
     cand = build_candidates(df)
     names = dict(zip(df["Symbol"], df["Name"]))
-    valid = set(cand["Symbol"])
-    eligible = {b["key"]: set(cand.loc[cand["자격"].str.contains(b["key"]), "Symbol"]) for b in BUNDLES}
+    short = shortlist(cand, pd.read_parquet(WEEKLY))
+    print(f"후보 {len(cand)}개 (스냅샷 기준일 {asof}), 묶음 자격",
+          {b["key"]: int(cand["자격"].str.contains(b["key"]).sum()) for b in BUNDLES})
+    for k, d in short.items():
+        print(f"  1차 {k}: " + ", ".join(f"{r.순위}.{r.Name}" for r in d.itertuples()))
+    if shortlist_only:
+        return 0
+
+    client = anthropic.Anthropic(max_retries=3)
     brief = bundles_brief()
-    table = candidates_table(cand)
-    print(f"후보 {len(cand)}개 (스냅샷 기준일 {asof}), 묶음 자격", {k: len(v) for k, v in eligible.items()})
-
+    table = candidates_table(pd.concat(short.values()),
+                             extra={"묶음": "묶음(검토할 묶음키)", "순위": "순위(묶음 안 목적 순위)"})
+    ref = candidates_table(cand[cand["배당일"].isin(MONTHLY_LABELS) & (cand["1Y배당률"] >= INCOME_MIN_YIELD)
+                                & ~cand["자격"].str.contains("income")])
     with ThreadPoolExecutor(3) as ex:
-        r1_all = list(ex.map(lambda e: round1(e, table, today, brief), EXPERTS))
-    proposals = [p for r in r1_all for p in parse_proposals(r["text"], eligible)]
-    keys = sorted(set(proposals))
-    if not keys:
-        raise RuntimeError("1라운드 제안을 읽지 못함")
-    ballot = "\n".join(f"{b} | {s} | {names[s]}" for b, s in keys)
-    # 2라운드는 투표 대상 종목의 수치만 있으면 된다
-    ballot_table = candidates_table(cand[cand["Symbol"].isin({s for _, s in keys})])
-    print(f"1라운드 제안 {len(keys)}건")
+        reviews = list(ex.map(lambda e: review(e, table, ref, today, brief), EXPERTS))
 
-    with ThreadPoolExecutor(3) as ex:
-        r2_all = list(ex.map(lambda e: round2(e, r1_all, ballot, ballot_table, brief), EXPERTS))
-    final = tally(r2_all, proposals, names)
-    print("합의 통과:", {b: [p["name"] for p in v] for b, v in final.items()})
+    prev = json.loads(OUT.read_text()) if OUT.exists() else {}
+    prev_picks = {b["key"]: {p["symbol"] for p in b["picks"]} for b in prev.get("bundles", [])}
+    final, excluded = select(short, reviews, prev_picks)
+    print("최종:", {b: [p["name"] for p in v] for b, v in final.items()})
+    print("제외:", [f'{x["name"]}({x["bundle"]})' for x in excluded])
 
     weak_syms = set(cand.loc[cand["최근"] == "부진", "Symbol"])
     neg_syms = set(cand.loc[cand["1Y총수익률"] < 0, "Symbol"])
-    text = write_cards(r1_all, final, weak_syms, neg_syms)
+    text = write_cards(reviews, final, brief, weak_syms, neg_syms)
     reasons = {(p["bundle"], p["symbol"]): p for p in text["picks"]}
     views = {v["key"]: v["view"] for v in text["expert_views"]}
-    src = {r["expert"]["key"]: r["sources"] for r in r1_all}
 
     out = {
         "asof": asof,
         "generated_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
         "model": MODEL,
+        "method": "rank_then_review",
         "market_summary": text["market_summary"],
-        "experts": [{"key": e["key"], "name": e["name"], "view": views.get(e["key"], ""),
-                     "sources": src.get(e["key"], [])} for e in EXPERTS],
+        "experts": [{"key": r["expert"]["key"], "name": r["expert"]["name"], "view": views.get(r["expert"]["key"], ""),
+                     "sources": r["sources"]} for r in reviews],
         "bundles": [{
             "key": b["key"], "title": b["title"], "target": b["target"],
             "picks": [{
-                "symbol": p["symbol"], "name": p["name"], "votes": p["votes"],
+                "symbol": p["symbol"], "name": p["name"], "rank": p["rank"],
+                "votes": p["keep"],   # app.py 배지 호환: 유지(keep) 판정 수
                 "reason": (r := reasons.get((b["key"], p["symbol"]), {})).get("reason", ""),
                 "caution": r.get("caution", ""),
                 "dissent": r.get("dissent", ""),
             } for p in final[b["key"]]],
         } for b in BUNDLES],
+        "excluded": [{"bundle": x["bundle"], "symbol": x["symbol"], "name": x["name"], "rank": x["rank"],
+                      "reasons": x["reasons"]} for x in excluded],
     }
-    errs = validate(out, valid)
+    errs = validate(out, set(cand["Symbol"]))
 
-    prev = json.loads(OUT.read_text()) if OUT.exists() else {}
     old = {p["symbol"] for b in prev.get("bundles", []) for p in b["picks"]}
     new = {p["symbol"] for b in out["bundles"] for p in b["picks"]}
     hist = prev.get("history", [])
@@ -458,4 +520,4 @@ def main(dry_run=False):
 
 
 if __name__ == "__main__":
-    sys.exit(main(dry_run="--dry-run" in sys.argv))
+    sys.exit(main(dry_run="--dry-run" in sys.argv, shortlist_only="--shortlist" in sys.argv))

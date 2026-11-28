@@ -173,8 +173,8 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
     n_experts = len(data["experts"])
     votes = [p["votes"] for b in data["bundles"] for p in b["picks"]]
     n_full = votes.count(n_experts)
-    consensus = (f"{len(votes)}종목 모두 {n_experts}명 전원 찬성" if n_full == len(votes)
-                 else f"전원 찬성 {n_full} · 다수 찬성 {len(votes) - n_full}")
+    consensus = (f"{len(votes)}종목 모두 {n_experts}명 유지 판정" if n_full == len(votes)
+                 else f"전원 유지 판정 {n_full} · 검토 이견 {len(votes) - n_full}")
     cards, nav = [], []
     for b in data["bundles"]:
         items = []
@@ -192,7 +192,7 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
                 name, metrics = p["name"], "스냅샷 없음"
             # 배지는 이견이 있을 때만 — 전원 찬성은 제목 옆 요약 한 번으로 충분
             badge = ("" if p["votes"] == n_experts
-                     else f'<span class="xp-badge">{p["votes"]}/{n_experts} 찬성</span>')
+                     else f'<span class="xp-badge">유지 판정 {p["votes"]}/{n_experts}</span>')
             extra = "".join(
                 f'<div class="xp-{cls}"><b>{label}</b>{e(p[key])}</div>'
                 for cls, label, key in (("caution", "유의", "caution"), ("dissent", "반대 의견", "dissent"))
@@ -226,11 +226,11 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
 <div class="xp-head"><h2 class="xp-h">AI Agent 3인 합의 추천</h2>
 <span class="xp-date">주 1회 갱신 · {e(data["generated_at"][:10])} 논의 · {consensus}</span></div>
 <div class="xp-summary">{e(data["market_summary"])}</div>
-<div class="xp-disclaimer">거시·배당·위험관리 관점의 AI Agent 3명이 제안·투표한 결과입니다. 정보 제공용이며 투자 권유가 아닙니다.</div>
+<div class="xp-disclaimer">묶음별 목적 기준으로 코드가 순위를 매기고, 거시·배당·위험관리 관점의 AI Agent 3명이 상품 구조와 공시를 검토한 결과입니다. 정보 제공용이며 투자 권유가 아닙니다.</div>
 <nav class="xp-nav" aria-label="추천 묶음 바로가기">{"".join(nav)}</nav>
 <div class="xp-grid" role="region" aria-label="추천 묶음 {len(cards)}개">{"".join(cards)}</div>
 <details><summary>Agent별 의견과 참고 출처 {n_src}건</summary><ul>{views}</ul></details>
-<div class="xp-note">선정 기준: 3명 중 2명 이상 찬성한 종목만 싣습니다. 수치는 최신 스냅샷 기준이며, 1년 총수익은 분배금을 포함합니다(아래 표의 1Y수익률은 가격 기준).</div>
+<div class="xp-note">선정 기준: 목적 순위 상위 종목 중 AI Agent 2명 이상이 근거를 들어 제외한 종목을 빼고 순위대로 3개를 싣습니다. 지난주 종목은 5위 안이면 유지합니다. 수치는 최신 스냅샷 기준이며, 1년 총수익은 분배금을 포함합니다(아래 표의 1Y수익률은 가격 기준).</div>
 </section>""", unsafe_allow_html=True)
 
 

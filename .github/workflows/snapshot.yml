@@ -72,7 +72,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add etf_data.parquet default_portfolio.json etf_list.csv snapshot_report.json guard_state.json
+          git add etf_data.parquet etf_weekly.parquet default_portfolio.json etf_list.csv snapshot_report.json guard_state.json
           if git diff --cached --quiet; then
             echo "No snapshot changes."
             echo "pushed=false" >> "$GITHUB_OUTPUT"

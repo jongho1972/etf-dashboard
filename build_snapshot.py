@@ -42,6 +42,8 @@ ROOT = Path(__file__).parent
 ETF_LIST_CSV = ROOT / "etf_list.csv"
 ETF_DATA_PARQUET = ROOT / "etf_data.parquet"
 REPORT_JSON = ROOT / "snapshot_report.json"
+WEEKLY_PARQUET = ROOT / "etf_weekly.parquet"   # 1년 주간 총수익률(열=Symbol). expert_picks.py 성장 묶음 군집용
+WEEKLY_MIN_CAP = 1000   # 주간 수익률은 추천 후보(expert_picks.MIN_CAP, 억원) 이상만 저장 — 매일 커밋돼 크기를 줄인다
 
 EXCLUDE_SYMBOLS = {"265690"}
 MIN_ROWS = 20
@@ -177,14 +179,14 @@ def fetch_etf_data(item: str) -> dict | str:
         "분배추세": _dividend_trend(div) if label in ("월초", "월중") else float("nan"),
         "1Y변동성": round(adj_1y.pct_change().std() * 252 ** 0.5 * 100, 2),
         "1Y최대낙폭": round((adj_1y / adj_1y.cummax() - 1).min() * 100, 2),
-        "_weekly": to_weekly_returns(adj_1y),   # build()가 꺼내 주식상관 계산 후 버림
+        "_weekly": to_weekly_returns(adj_1y),   # build()가 꺼내 주식상관 계산·etf_weekly.parquet에 사용
         "상장1Y미만": not listed_by(d_1y),
         "기준일": latest.strftime("%Y-%m-%d"),
         "기준일_배당": div.index[-1].strftime("%Y-%m-%d") if not div.empty else "",
     }
 
 
-def build() -> tuple[pd.DataFrame, dict]:
+def build() -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     etfs_list = pd.read_csv(ETF_LIST_CSV, dtype={"Symbol": str})
     etfs_list = etfs_list[~etfs_list["Symbol"].isin(EXCLUDE_SYMBOLS)]
     symbols = etfs_list["Symbol"].tolist()
@@ -219,7 +221,9 @@ def build() -> tuple[pd.DataFrame, dict]:
         "누락": [{"Symbol": r.Symbol, "Name": r.Name, "시총": int(r.MarCap), "사유": r.reason}
                 for r in failed.itertuples()],
     }
-    return final, report
+    weekly_df = pd.DataFrame({k: weekly[k] for k in final.loc[final["시총"] >= WEEKLY_MIN_CAP, "Symbol"]}).astype("float32")
+    weekly_df.index = weekly_df.index.strftime("%Y-%m-%d")
+    return final, report, weekly_df
 
 
 def dividend_changes(new: pd.DataFrame, old: pd.DataFrame) -> list[str]:
@@ -233,7 +237,7 @@ def dividend_changes(new: pd.DataFrame, old: pd.DataFrame) -> list[str]:
 
 def main() -> int:
     refresh = "--refresh-dividends" in sys.argv
-    df, report = build()
+    df, report, weekly_df = build()
     rate = report["수집"] / report["목록"]
     print(f"rows={report['수집']:,}/{report['목록']:,} ({rate:.1%}) · 기준일={report['기준일']}")
     for m in report["누락"][:10]:
@@ -252,6 +256,7 @@ def main() -> int:
                 return 0
             print(f"늦게 올라온 분배금 반영 {len(changed)}종목: {', '.join(changed[:10])}")
     df.to_parquet(ETF_DATA_PARQUET, compression="snappy", index=False)
+    weekly_df.to_parquet(WEEKLY_PARQUET, compression="snappy")
     REPORT_JSON.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 0
 
