@@ -6,6 +6,11 @@ on:
   # (이전의 schedule: 0 7 * * * fallback은 GitHub schedule 큐 지연으로
   #  16:00이 아닌 19시경 중복 실행되어 제거함)
   workflow_dispatch:
+  # 분배금 보정 실행(화~토 06:00 KST = UTC 월~금 21:00). Yahoo가 분배락일 분배금을 하루 늦게 올려
+  # 16:00 스냅샷이 놓치는 것을 다음 날 새벽에 바로잡는다. 정시성 불필요(토 09:00 전문가 추천 전이면 됨).
+  # 분배금이 바뀐 경우에만 커밋·배포하고, 목록 갱신·디폴트 점검(메일)은 하지 않는다
+  schedule:
+    - cron: "0 21 * * 1-5"
 
 concurrency:
   group: snapshot-etf
@@ -35,20 +40,23 @@ jobs:
       # select_default.py가 텔레그램(실패 시 메일)으로 경고한다
       - name: Update ETF list
         id: list
+        if: github.event_name != 'schedule'
         continue-on-error: true
         run: python update_etf_list.py
 
       # 수집률 95% 미만이면 비정상 종료 → 기존 스냅샷 유지(커밋·배포 안 함)
       - name: Build snapshot (확정 종가 기준)
-        run: python build_snapshot.py
+        run: python build_snapshot.py ${{ github.event_name == 'schedule' && '--refresh-dividends' || '' }}
 
       # 설계 조건 점검·월간 재최적화(default_guard.py)용. 대시보드 이미지엔 불필요해 여기서만 설치
       - name: Install optimizer dependency
+        if: github.event_name != 'schedule'
         continue-on-error: true
         run: pip install -r requirements-ci.txt
 
       # 실패해도(대체 후보 없는 상장폐지 등) 스냅샷 커밋·배포는 계속하고, 디폴트는 기존 값 유지
       - name: Review What-if default
+        if: github.event_name != 'schedule'
         continue-on-error: true
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
@@ -71,6 +79,7 @@ jobs:
             exit 0
           fi
           msg="data: ETF 스냅샷 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%dT%H:%M))"
+          [ "${{ github.event_name }}" = "schedule" ] && msg="data: 늦게 올라온 분배금 반영 ($(TZ=Asia/Seoul date +%Y-%m-%dT%H:%M))"
           git diff --cached --quiet -- default_portfolio.json || msg="$msg + What-if 디폴트 자동 교체"
           git commit -m "$msg"
           git push

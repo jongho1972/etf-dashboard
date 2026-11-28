@@ -13,6 +13,8 @@ snapshot.yml(평일 16:00 KST)에서 실행되어 yfinance로 전종목 2년치�
   상장 1년 미만이라 N회가 안 되면 평균 × N으로 연환산하고 `상장1Y미만`으로 표시한다.
 - 월배당금: 월배당 종목은 최근 1회, 그 외는 연간배당금 / 12.
 - 1Y배당률: 연간배당금 / 현재 주가 (What-if의 매수 기준 가격과 동일).
+- 분배금 보정(--refresh-dividends, 화~토 06:00 KST): Yahoo가 분배락일 분배금을 하루 늦게 올려
+  16:00 스냅샷이 놓친다. 다음 날 새벽 전날 종가로 다시 받아 분배금이 바뀐 경우에만 덮어쓴다.
 - 위험·장기 지표 (2026-11-11, expert_picks.py 후보 선정용, 모두 Adj Close 기준 %)
   2Y연환산총수익률: 상장 2년 미만이면 NaN. 1Y변동성: 일간 수익률 표준편차 × √252.
   1Y최대낙폭: 최근 1년 고점 대비 최대 하락(음수). 주식상관: 1년 주간 수익률이
@@ -195,7 +197,17 @@ def build() -> tuple[pd.DataFrame, dict]:
     return final, report
 
 
+def dividend_changes(new: pd.DataFrame, old: pd.DataFrame) -> list[str]:
+    """기존 스냅샷 대비 최근 분배일·연간배당금이 바뀐 종목명.
+    Yahoo는 분배락일 당일 분배금을 하루 늦게 올려 16:00 스냅샷이 놓친다(2026-10-29·11-27 월초 분배 전 종목)."""
+    cols = ["기준일_배당", "연간배당금"]
+    m = new.set_index("Symbol")[["Name", *cols]].join(old.set_index("Symbol")[cols], rsuffix="_old", how="inner")
+    changed = (m["기준일_배당"] != m["기준일_배당_old"]) | ((m["연간배당금"] - m["연간배당금_old"]).abs() > 0.5)
+    return m.loc[changed, "Name"].tolist()
+
+
 def main() -> int:
+    refresh = "--refresh-dividends" in sys.argv
     df, report = build()
     rate = report["수집"] / report["목록"]
     print(f"rows={report['수집']:,}/{report['목록']:,} ({rate:.1%}) · 기준일={report['기준일']}")
@@ -204,6 +216,16 @@ def main() -> int:
     if rate < MIN_SUCCESS_RATE:
         print(f"수집률 {rate:.1%} < {MIN_SUCCESS_RATE:.0%} — 기존 스냅샷 유지", file=sys.stderr)
         return 1
+    if refresh:
+        old_df = pd.read_parquet(ETF_DATA_PARQUET)
+        if df["기준일"].max() != old_df["기준일"].max():
+            print(f"기준일 {old_df['기준일'].max()} → {df['기준일'].max()} — 기존 스냅샷이 오래돼 전체 갱신")
+        else:
+            changed = dividend_changes(df, old_df)
+            if not changed:
+                print("분배금 변경 없음 — 기존 스냅샷 유지")
+                return 0
+            print(f"늦게 올라온 분배금 반영 {len(changed)}종목: {', '.join(changed[:10])}")
     df.to_parquet(ETF_DATA_PARQUET, compression="snappy", index=False)
     REPORT_JSON.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 0
