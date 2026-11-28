@@ -19,6 +19,10 @@ snapshot.yml(평일 16:00 KST)에서 실행되어 yfinance로 전종목 2년치�
   2Y연환산총수익률: 상장 2년 미만이면 NaN. 1Y변동성: 일간 수익률 표준편차 × √252.
   1Y최대낙폭: 최근 1년 고점 대비 최대 하락(음수). 주식상관: 1년 주간 수익률이
   KODEX 200·TIGER 미국S&P500과 갖는 상관 중 큰 값(일간은 한·미 장 시차로 왜곡). 26주 미만이면 NaN.
+- 원금 유지 지표 (2026-11-29, 월배당 묶음 자격용, 분배금을 꺼내 쓴다고 보고 실제 종가 기준)
+  2Y수익률: 2년 주가 변동(상장 2년 미만 NaN). 1Y보유원금유지율: 1년 이상 지난 모든 거래일에 사서
+  1년 보유했을 때 원금 이상이었던 비율(%, 시작일 60일 미만 NaN). 분배추세: 월배당 최근 3회 평균 /
+  최근 12회 평균 − 1(%, 12회 미만 NaN).
 """
 from __future__ import annotations
 
@@ -46,6 +50,7 @@ MIN_SUCCESS_RATE = 0.95   # 이보다 적게 수집되면 parquet을 덮어쓰�
 FREQUENCIES = ((10, 52), (45, 12), (120, 4), (240, 2), (10_000, 1))
 EQUITY_BENCH = ("069500", "360750")   # KODEX 200, TIGER 미국S&P500 — 주식상관 기준
 MIN_WEEKS = 26   # 주간 상관 최소 표본. select_default.py도 이 값을 쓴다
+MIN_ROLL_WINDOWS = 60   # 1Y보유원금유지율 최소 시작일 수(약 3개월)
 
 
 def _trim_to_confirmed_close(hist: pd.DataFrame) -> pd.DataFrame:
@@ -108,6 +113,23 @@ def _dividend_stats(div: pd.Series) -> tuple[float, float, str]:
     return annual, annual / 12, "기타"
 
 
+def _hold_1y_keep_rate(close: pd.Series) -> float:
+    """1년 보유 원금 유지율(%): 1년 이상 지난 모든 거래일에 사서 1년 뒤 종가가 산 가격 이상이었던 비율.
+    분배금은 꺼내 쓴다고 보고 실제 종가로 본다. 시작일이 MIN_ROLL_WINDOWS 미만이면 NaN."""
+    ends = close.index.searchsorted(close.index + pd.DateOffset(years=1))
+    valid = ends < len(close)
+    if valid.sum() < MIN_ROLL_WINDOWS:
+        return float("nan")
+    return round(float((close.to_numpy()[ends[valid]] >= close.to_numpy()[valid]).mean() * 100), 1)
+
+
+def _dividend_trend(div: pd.Series) -> float:
+    """월배당 분배금 추세(%): 최근 3회 평균 / 최근 12회 평균 − 1. 12회 미만이면 NaN."""
+    if len(div) < 12:
+        return float("nan")
+    return round(float(div.iloc[-3:].mean() / div.iloc[-12:].mean() - 1) * 100, 1)
+
+
 def fetch_etf_data(item: str) -> dict | str:
     """성공 시 지표 dict, 실패 시 사유 문자열."""
     hist = _history(item)
@@ -150,6 +172,9 @@ def fetch_etf_data(item: str) -> dict | str:
         "3M총수익률": ret(adj, d_3m),
         "1Y총수익률": ret(adj, d_1y),
         "2Y연환산총수익률": annualized_2y(adj),
+        "2Y수익률": ret(close, d_2y) if listed_by(d_2y) else float("nan"),
+        "1Y보유원금유지율": _hold_1y_keep_rate(close),
+        "분배추세": _dividend_trend(div) if label in ("월초", "월중") else float("nan"),
         "1Y변동성": round(adj_1y.pct_change().std() * 252 ** 0.5 * 100, 2),
         "1Y최대낙폭": round((adj_1y / adj_1y.cummax() - 1).min() * 100, 2),
         "_weekly": to_weekly_returns(adj_1y),   # build()가 꺼내 주식상관 계산 후 버림

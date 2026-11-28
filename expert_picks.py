@@ -36,16 +36,30 @@ PRICE_IN, PRICE_OUT, PRICE_SEARCH = 4, 20, 0.01   # $/1M 토큰, $/검색 (비�
 # select_default.MONTHLY_LABELS와 같은 값. 그 모듈은 yfinance를 import해 생성 워크플로에 쓰지 않는다
 MONTHLY_LABELS = ["월초", "월중"]
 
-# 묶음 자격 조건(코드로 강제, 2026-11-28 전문가 검토 반영). 프롬프트 지시만으로는 원금 잠식형 고분배 상품을 막지 못했다
-INCOME_MIN_YIELD = 4.0    # 월배당 1Y배당률 하한(%). 중앙값 하한은 주마다 흔들리고 원금이 는 배당주를 빼서 고정값으로
-INCOME_MAX_DD = -25       # 월배당 1Y최대낙폭 하한(%)
+# 묶음 자격 조건(코드로 강제). 프롬프트 지시만으로는 원금 잠식형 고분배 상품을 막지 못했다
+# 월배당(2026-11-29 A안, 목적 = 원금 유지 안에서 월배당 최대). 원금은 분배금을 꺼내 쓴다고 보고 실제 종가로 판정한다
+INCOME_MIN_YIELD = 4.0     # 1Y배당률 하한(%)
+INCOME_YOUNG_MAX_YIELD = 15  # 상장 2년 미만은 2Y 원금을 확인할 수 없어 배당률 상한으로 대신(%)
+INCOME_MIN_KEEP = 90       # 1Y보유원금유지율 하한(%) — 시작일 하나의 운에 기대지 않게
+INCOME_MIN_TREND = -20     # 분배추세 하한(%) — 분배금 삭감 중인 상품 제외
+INCOME_MAX_DD = -25        # 1Y최대낙폭 하한(%) — 최근 1년 안에 산 사람의 원금 손실 폭 제한
+# 단일종목 기초 상품(주로 단일종목 커버드콜)은 분배 재원이 한 종목 변동성에 달려 제외
+SINGLE_STOCK_PAT = (r"팔란티어|테슬라|엔비디아|애플|마이크로소프트|아마존|메타|알파벳|구글|브로드컴|"
+                    r"코인베이스|스트래티지|삼성전자|SK하이닉스|현대차")
 DEF_ELIG_CORR, DEF_ELIG_VOL, DEF_ELIG_DD = 0.3, 10, -15   # 방어: 주식상관 이하·1Y변동성 이하·1Y최대낙폭 초과
 
 
 def _income_ok(d: pd.DataFrame) -> pd.Series:
-    """월배당·분배율 하한 + 1Y 총수익 플러스 + 2Y 연환산 0% 이상(상장 2년 미만은 1Y만) + 낙폭 제한."""
-    return (d["배당일"].isin(MONTHLY_LABELS) & (d["1Y배당률"] >= INCOME_MIN_YIELD)
-            & (d["1Y총수익률"] > 0) & (d["2Y연환산총수익률"].fillna(0) >= 0) & (d["1Y최대낙폭"] > INCOME_MAX_DD))
+    """월배당 + 배당률 하한 + 1Y·2Y 주가 원금 유지(상장 2년 미만은 배당률 상한) + 1년 보유 원금 유지율
+    + 분배금 삭감 없음 + 낙폭 제한 + 단일종목 제외. 지표가 NaN이면(이력 부족) 그 조건은 통과로 본다."""
+    two_y = d["2Y수익률"].notna()
+    principal = (d["1Y수익률"] >= 0) & ((two_y & (d["2Y수익률"] >= 0))
+                                        | (~two_y & (d["1Y배당률"] <= INCOME_YOUNG_MAX_YIELD)))
+    return (d["배당일"].isin(MONTHLY_LABELS) & (d["1Y배당률"] >= INCOME_MIN_YIELD) & principal
+            & (d["1Y보유원금유지율"].fillna(100) >= INCOME_MIN_KEEP)
+            & (d["분배추세"].fillna(0) >= INCOME_MIN_TREND)
+            & (d["1Y최대낙폭"] > INCOME_MAX_DD)
+            & ~d["Name"].str.contains(SINGLE_STOCK_PAT, regex=True))
 
 
 def _defense_ok(d: pd.DataFrame) -> pd.Series:
@@ -55,9 +69,10 @@ def _defense_ok(d: pd.DataFrame) -> pd.Series:
 BUNDLES = [
     {"key": "income", "title": "월배당 현금흐름",
      "target": "매달 생활비·현금흐름이 필요한 분",
-     "brief": f"매달 분배금이 나오고 분배금이 지속 가능한 상품. 자격(코드 확인): 배당주기 월초·월중, 1Y배당률 {INCOME_MIN_YIELD:g}% 이상, "
-              f"1Y 총수익 플러스, 2Y 연환산 총수익 0% 이상(상장 2년 미만은 1Y만), 1Y최대낙폭 {INCOME_MAX_DD}%보다 얕음. "
-              "커버드콜도 자격을 통과했으면 구조만으로 배제하지 않는다. 분배율이 총수익보다 크면 원금에서 분배하는 것이니 감안한다.",
+     "brief": f"매달 분배금이 나오고 분배금을 꺼내 써도 원금(주가)이 유지되는 상품 중 배당률이 높은 것. 자격(코드 확인): 배당주기 월초·월중, "
+              f"1Y배당률 {INCOME_MIN_YIELD:g}% 이상, 1Y·2Y 주가 원금 이상(상장 2년 미만은 배당률 {INCOME_YOUNG_MAX_YIELD}% 이하), "
+              f"1Y보유원금유지율 {INCOME_MIN_KEEP}% 이상, 분배추세 {INCOME_MIN_TREND}% 이상, 1Y최대낙폭 {INCOME_MAX_DD}%보다 얕음, 단일종목 기초 제외. "
+              "자격 종목 중에서는 배당률이 높을수록 목적에 맞는다. 상장 2년 미만 상품은 같은 전략의 오래된 상품이 2년 원금을 지켰는지 확인한다.",
      "ok": _income_ok},
     {"key": "growth", "title": "장기 성장",
      "target": "10년 이상 길게 모아갈 분",
@@ -139,6 +154,8 @@ def build_candidates(df: pd.DataFrame) -> pd.DataFrame:
 TABLE_COLS = {"Symbol": "코드", "Name": "상품명", "분류": "분류", "시총": "시총(억원)", "1Y배당률": "1Y배당률",
               "1Y총수익률": "1Y총수익", "2Y연환산총수익률": "2Y연환산총수익(상장 2년 미만 -)",
               "3M총수익률": "3M총수익", "1Y변동성": "1Y변동성", "1Y최대낙폭": "1Y최대낙폭",
+              "1Y수익률": "1Y주가", "2Y수익률": "2Y주가(상장 2년 미만 -)",
+              "1Y보유원금유지율": "1Y보유원금유지율(1년 보유 시 원금 이상이었던 비율)", "분배추세": "분배추세(최근3회/12회 평균-1)",
               "주식상관": "주식상관(KOSPI200·S&P500 중 큰 값)", "배당일": "배당주기",
               "주목": "주목(배당=월배당 배당률 상위·성장=1Y·2Y·위험조정 상위·대표=분류별 시총 상위·방어=저상관·저변동)",
               "최근": f"최근(부진=3M총수익이 같은 분류 중앙값보다 {-WEAK_GAP}%p 이상 낮음)",
