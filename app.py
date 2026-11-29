@@ -140,6 +140,18 @@ XP_CSS = """
 .xp-metric b { font-weight:600; color:var(--text); }
 .xp-metric b span { font-weight:600; }
 .xp-metric .m { white-space:nowrap; }
+/* 용어 풀이 툴팁 — 마우스 올림·탭(포커스) 둘 다. 모바일은 title이 안 떠서 CSS로 */
+/* 기준 상자는 수치 줄·제목 전체 — 라벨 기준이면 오른쪽 라벨의 풀이가 모바일 화면 밖으로 잘린다 */
+.xp-metric, .xp-wrap h4.xp-name { position:relative; }
+.xp-tip { border-bottom:1px dotted var(--text-muted); cursor:help; outline:none; }
+.xp-tip:hover::after, .xp-tip:focus::after {
+  content:attr(data-tip); position:absolute; left:0; bottom:calc(100% + 6px); z-index:20;
+  width:max-content; max-width:min(280px, 100%); white-space:normal; word-break:keep-all;
+  background:var(--surface); color:var(--text); border:1px solid var(--border-strong); border-radius:8px;
+  padding:6px 9px; font-size:0.74rem; font-weight:400; line-height:1.5; box-shadow:0 6px 20px rgba(0,0,0,.45); }
+.xp-terms dl { margin:6px 0 0; display:grid; grid-template-columns:max-content 1fr; gap:6px 14px; font-size:0.8rem; line-height:1.55; }
+.xp-terms dt { font-weight:600; color:var(--text); white-space:nowrap; }
+.xp-terms dd { margin:0; color:var(--text-2); }
 .xp-wrap .xp-metric a.xp-info { display:inline-block; margin-left:8px; min-height:24px; line-height:22px; font-size:0.74rem;
                      color:var(--accent); text-decoration:none; border:1px solid var(--border-strong); border-radius:6px; padding:0 7px; white-space:nowrap; }
 .xp-wrap .xp-metric a.xp-info:hover { border-color:var(--accent); }
@@ -166,6 +178,8 @@ XP_CSS = """
   .xp-grid { grid-template-columns:1fr; gap:18px; }   /* 모바일은 세로로 쌓고 칩은 해당 카드로 이동 */
   .xp-card { padding:14px 12px; scroll-margin-top:16px; }
   .xp-wrap li.xp-pick { padding:12px !important; }
+  .xp-terms dl { grid-template-columns:1fr; gap:0; }
+  .xp-terms dd { margin-bottom:8px; }
 }
 """
 
@@ -175,6 +189,41 @@ def _codes_to_names(text: str, by_sym: pd.DataFrame) -> str:
     # \b는 한글도 단어 글자로 봐 "458760은"을 놓친다 → 영숫자 기준 경계
     return re.sub(r"(?<![0-9A-Za-z])[0-9][0-9A-Z]{5}(?![0-9A-Za-z])",
                   lambda m: by_sym.at[m.group(), "Name"] if m.group() in by_sym.index else m.group(), text)
+
+
+_URL = r"(?:https?://)?(?:[A-Za-z0-9-]+\.)+[a-z]{2,}(?:/[^\s,)]*)?"
+
+
+def _strip_urls(text: str) -> str:
+    """AI 문장 속 웹 주소 제거(json엔 검증용으로 남김) — 화면 출처는 매체명 칩만. 주소만 들었던 괄호도 정리."""
+    text = re.sub(rf"\s*{_URL}", "", text)
+    text = re.sub(r"\s*,\s*\)", ")", re.sub(r"\(\s*,\s*", "(", text))    # 지운 자리에 남은 쉼표
+    return re.sub(r"\s*\(\s*(?:,\s*)*\)", "", text).strip()
+
+
+def _tip(key: str, label: str | None = None) -> str:
+    """TERMS[key] 풀이가 뜨는 라벨(마우스 올림·탭). 라벨이 키와 다를 때만 label을 준다."""
+    return f'<span class="xp-tip" tabindex="0" data-tip="{html.escape(TERMS[key])}">{label or key}</span>'
+
+
+# 카드·표에 쓰는 용어 풀이(툴팁과 하단 「용어 풀이」가 같이 쓴다)
+TERMS = {
+    "연 배당률": "최근 1년 동안 받은 배당 합계 ÷ 현재 주가.",
+    "1년 총수익": "최근 1년 주가 변화에 받은 배당까지 더한 수익률.",
+    "1년 변동성": "최근 1년 동안 주가가 오르내린 폭. 클수록 출렁임이 큽니다.",
+    "1년 최대낙폭": "최근 1년 중 고점에서 가장 많이 떨어졌을 때의 하락률.",
+    "시총": "시가총액. 상품 규모로, 클수록 거래가 많고 사고팔기 쉽습니다.",
+    "유지 판정": "AI Agent 3명 중 추천 목록에 남기자고 판단한 사람 수.",
+    "주가 등락": "배당을 뺀 주가 변화만 본 수익률. 배당을 더하면 총수익.",
+    "월 배당률": "최근 1회 월배당 ÷ 현재 주가(1년으로 환산하지 않은 값).",
+    "원금 유지율": "지난 1년 중 어느 날 사서 1년을 들고 있었어도 주가가 산 값 이상이었던 날의 비율.",
+    "2년 연환산 총수익": "최근 2년 총수익을 1년 평균으로 바꾼 값.",
+    "광범위 시장 지수형": "코스피200·S&P500·나스닥100처럼 시장 전체를 담는 지수를 따라가는 상품.",
+    "변동성 대비 효율": "출렁임은 같거나 적으면서 수익은 더 높은 상품만 남긴다는 뜻.",
+    "커버드콜": "보유 주식의 콜옵션을 팔아 받은 돈으로 배당을 더 주는 구조. 대신 주가 상승분은 제한됩니다.",
+    "전단채": "전자단기사채. 만기 1년 이내의 짧은 회사채로 변동성이 낮습니다.",
+    "합성(스왑)": "기초자산을 직접 사지 않고 증권사와 맺은 수익 교환 계약으로 따라가는 구조. 계약 상대방 위험이 있습니다.",
+}
 
 
 def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
@@ -194,20 +243,22 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
                 row = by_sym.loc[p["symbol"]]
                 name = row["Name"]
                 # 1Y배당률 0 = 최근 1년 분배 기록 없음(TR형 재투자 또는 무분배)
-                div = (f'배당률 <b>{row["1Y배당률"]:.1f}%</b>' if row["1Y배당률"] > 0
-                       else "<b>1년 분배 없음</b>")
+                div = (f'{_tip("연 배당률")} <b>{row["1Y배당률"]:.1f}%</b>' if row["1Y배당률"] > 0
+                       else "<b>1년 배당 없음</b>")
                 metrics = " · ".join(f'<span class="m">{m}</span>' for m in (
-                    div, f'1년 총수익(배당 포함) <b>{_signed_pct(row["1Y총수익률"])}</b>',
-                    f'1년 변동성 <b>{row["1Y변동성"]:.1f}%</b>', f'1년 최대낙폭 <b>{round(row["1Y최대낙폭"], 1) + 0.0:.1f}%</b>',   # +0.0: −0.0% 표시 방지
-                    f'시총 <b>{row["시총"]:,.0f}억</b>'))
+                    div, f'{_tip("1년 총수익", "1년 총수익(배당 포함)")} <b>{_signed_pct(row["1Y총수익률"])}</b>',
+                    f'{_tip("1년 변동성")} <b>{row["1Y변동성"]:.1f}%</b>',
+                    f'{_tip("1년 최대낙폭")} <b>{round(row["1Y최대낙폭"], 1) + 0.0:.1f}%</b>',   # +0.0: −0.0% 표시 방지
+                    f'{_tip("시총")} <b>{row["시총"]:,.0f}억</b>'))
             else:
                 name, metrics = p["name"], "스냅샷 없음"
             # 배지는 이견이 있을 때만 — 전원 찬성은 제목 옆 요약 한 번으로 충분
+            vote_label = f'유지 판정 {p["votes"]}/{n_experts}'
             badge = ("" if p["votes"] == n_experts
-                     else f'<span class="xp-badge">유지 판정 {p["votes"]}/{n_experts}</span>')
+                     else f'<span class="xp-badge">{_tip("유지 판정", vote_label)}</span>')
             notes = [("caution", "유의", p.get("caution")), ("dissent", "반대 의견", p.get("dissent"))]
             if "커버드콜" in name:   # 구조 고지는 AI 문구와 무관하게 항상
-                notes.insert(0, ("caution", "구조", "분배금 일부가 옵션 프리미엄이나 원금에서 나올 수 있고, 주가 상승분은 제한됩니다."))
+                notes.insert(0, ("caution", "구조", "배당 일부가 옵션 판매 대금이나 원금에서 나올 수 있고, 주가 상승분은 제한됩니다."))
             extra = "".join(f'<div class="xp-{cls}"><b>{label}</b>{e(text)}</div>' for cls, label, text in notes if text)
             info = (f'<a class="xp-info" href="https://www.k-etf.com/etf/{e(p["symbol"])}" target="_blank"'
                     f' rel="noopener" aria-label="{e(name)} 상품정보 (새 창)">상품정보 ↗</a>')
@@ -226,7 +277,7 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
             + f'<ul class="xp-picks">{"".join(items)}</ul></article>'
         )
     views = "".join(
-        f'<li><b>{e(x["name"])}</b> {e(x["view"])}<span class="xp-src">'
+        f'<li><b>{e(x["name"])}</b> {e(_strip_urls(x["view"]))}<span class="xp-src">'
         + "".join(
             f'<a href="{e(s["url"])}" target="_blank" rel="noopener" title="{e(s.get("title", ""))}"'
             f' aria-label="{e(x["name"])} 출처: {e(_source_label(s))} (새 창)">{e(_source_label(s))} ↗</a>'
@@ -240,9 +291,11 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
     excluded_html = ("" if not excluded else
         f'<details><summary>AI 검토로 제외한 종목 {len(excluded)}건</summary><ul>'
         + "".join(f'<li><b>{e(x["name"])}</b> · {e(titles.get(x["bundle"], x["bundle"]))} 순위 {x["rank"]}위'
-                  + "".join(f'<div class="xp-reason">{e(_codes_to_names(r, by_sym))}</div>' for r in x["reasons"])
+                  + "".join(f'<div class="xp-reason">{e(_strip_urls(_codes_to_names(r, by_sym)))}</div>' for r in x["reasons"])
                   + "</li>" for x in excluded)
         + "</ul></details>")
+    terms_html = ('<details class="xp-terms"><summary>용어 풀이</summary><dl>'
+                  + "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in TERMS.items()) + "</dl></details>")
     asof = str(df["기준일"].max())
     st.markdown(f"""<style>{XP_CSS}</style>
 <section class="xp-wrap" aria-label="AI Agent 3인 검토 추천">
@@ -254,7 +307,8 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
 <div class="xp-grid" role="region" aria-label="추천 묶음 {len(cards)}개">{"".join(cards)}</div>
 <details><summary>Agent별 의견과 참고 출처 {n_src}건</summary><ul>{views}</ul></details>
 {excluded_html}
-<div class="xp-note">선정 기준: 목적 순위 상위 종목 중 AI Agent 2명 이상이 근거를 들어 제외한 종목을 빼고 순위대로 3개를 싣습니다. 지난주 종목은 5위 안이면 유지합니다. 수치는 {asof} 종가 기준 최근 1년(2년 연환산은 최근 2년)이며, 1년 총수익은 분배금을 포함합니다(아래 표의 1Y수익률은 가격 기준). 과거 수치는 앞으로의 수익을 보장하지 않습니다.</div>
+{terms_html}
+<div class="xp-note">선정 기준: 목적 순위 상위 종목 중 AI Agent 2명 이상이 근거를 들어 제외한 종목을 빼고 순위대로 3개를 싣습니다. 지난주 종목은 5위 안이면 유지합니다. 수치는 {asof} 종가 기준 최근 1년(2년 연환산은 최근 2년)이며, 1년 총수익은 배당을 포함합니다. 과거 수치는 앞으로의 수익을 보장하지 않습니다.</div>
 </section>""", unsafe_allow_html=True)
 
 
@@ -338,6 +392,9 @@ def simul(final_df, etf_name, cash):
 # ─────────────────────────────────────────────
 
 RET_COLS = {"3M수익률", "1Y수익률"}
+# 표 머리글(화면용) — 영어·약어 대신 우리말. 원본 열 이름은 그대로 두고 표시만 바꾼다
+COL_LABELS = {"Name": "종목명", "Symbol": "종목코드", "시총": "시총(억원)", "주가": "주가(원)", "월배당금": "월배당(원)",
+              "1M배당률": "월 배당률", "1Y배당률": "연 배당률", "3M수익률": "3개월 주가 등락", "1Y수익률": "1년 주가 등락"}
 
 def sticky_dataframe(df, fmt=None, height=None, mobile_hide=None):
     """mobile_hide: 모바일(<=600px)에서 숨길 원본 컬럼명 리스트.
@@ -352,7 +409,7 @@ def sticky_dataframe(df, fmt=None, height=None, mobile_hide=None):
         for col, pattern in fmt.items():
             if col in disp.columns:
                 disp[col] = disp[col].apply(lambda x: pattern.format(x) if pd.notna(x) else "")
-    disp = disp.rename(columns={"시총": "시총(억원)", "주가": "주가(원)", "월배당금": "월배당(원)"})
+    disp = disp.rename(columns=COL_LABELS)
 
     orig_cols = list(orig.columns)
     has_symbol = "Symbol" in orig_cols
@@ -647,7 +704,7 @@ with tab1:
     col_a, col_b = st.columns(2)
 
     with col_a:
-        st.markdown("**1M 배당률 Top 20**")
+        st.markdown("**월 배당률 Top 20**")
         cols_div = ["Name", "월배당금", "1M배당률", "3M수익률", "시총", "주가", "Symbol"]
         fmt_div = {k: v for k, v in fmt.items() if k in cols_div}
         top_div = (
@@ -659,7 +716,7 @@ with tab1:
         sticky_dataframe(top_div[cols_div], fmt=fmt_div)
 
     with col_b:
-        st.markdown("**3M 수익률 Top 20**")
+        st.markdown("**3개월 주가 상승 Top 20**")
         cols_ret = ["Name", "3M수익률", "1Y수익률", "시총", "주가", "Symbol"]
         fmt_ret = {k: v for k, v in fmt.items() if k in cols_ret}
         top_ret = (
@@ -671,8 +728,9 @@ with tab1:
         sticky_dataframe(top_ret[cols_ret], fmt=fmt_ret)
 
     st.caption(
-        "수익률은 배당을 뺀 가격 변동, 배당률은 최근 1년 지급액 ÷ 현재 주가입니다. "
-        "\\* 상장 1년 미만 종목은 1Y 값이 상장일 이후 기준이고 연간배당은 연환산입니다."
+        f"위 두 표 기준 — 주가 등락: {TERMS['주가 등락']} 위 추천 카드의 「1년 총수익(배당 포함)」과 다릅니다. "
+        f"월 배당률: {TERMS['월 배당률']} "
+        "\\* 상장 1년 미만 종목은 1년 주가 등락이 상장일 이후 기준입니다."
     )
 
 
@@ -705,7 +763,7 @@ with tab2:
           <div style="font-size:0.9rem;color:var(--text-2);line-height:1.6;">
             <b>목표 10억</b> — 은퇴 후 <b>현금흐름</b> · <b>하락장 원금 방어</b><br/>
             <b>구성</b>: {composition}<br/>
-            <b>운용</b>: 세후 월 약 {default_monthly / 10_000:,.0f}만원 분배금(최근 1년 지급액 기준)을 생활비로 쓰고, 하락장엔 현금 버퍼 사용<br/>
+            <b>운용</b>: 세후 월 약 {default_monthly / 10_000:,.0f}만원 배당(최근 1년 지급액 기준)을 생활비로 쓰고, 하락장엔 현금 버퍼 사용<br/>
             <b>점검</b>: 매 영업일 자동 점검, 기준 미달 시에만 교체 (최근 교체: {last_swap})
           </div>
         </div>
@@ -919,12 +977,12 @@ with tab2:
         <td data-label="기타 ETF"><b>합산 대상</b> (금융소득 합계 2천만원 초과 시)</td>
       </tr>
       <tr>
-        <td>분배금 과세</td>
+        <td>배당 과세</td>
         <td data-label="국내주식형">배당소득세 15.4%</td>
         <td data-label="기타 ETF">배당소득세 15.4%</td>
       </tr>
       <tr>
-        <td>분배금 종합과세 합산</td>
+        <td>배당 종합과세 합산</td>
         <td data-label="국내주식형"><b>합산 대상</b> (금융소득 합계 2천만원 초과 시)</td>
         <td data-label="기타 ETF"><b>합산 대상</b> (금융소득 합계 2천만원 초과 시)</td>
       </tr>

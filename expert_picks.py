@@ -336,7 +336,7 @@ def review(expert, table, ref, today, brief):
         "- exclude: 목적을 해치는 구체적 문제가 있음. '다른 종목이 더 낫다'·'시장 전망이 나쁘다'는 제외 사유가 아니다. "
         "evidence에 근거 URL이나 후보 표의 어느 수치인지를 반드시 적는다(근거가 비면 제외로 세지 않는다)\n"
         "- unsure: 점검 항목을 확인하지 못했거나 판단이 엇갈림(제외로 세지 않는다)\n"
-        "reason은 한국어 1문장(50자 안팎). reason·evidence에서 다른 종목은 6자리 코드가 아니라 상품명으로 쓴다(화면에 그대로 공개된다). "
+        "reason은 한국어 1문장(50자 안팎). reason·evidence에서 다른 종목은 6자리 코드가 아니라 상품명으로 쓰고, '분배금' 대신 '배당'으로 쓴다(화면에 그대로 공개된다). "
         "market_view는 당신 관점의 이번 주 시장 판단 2문장."
     )
     tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 5}]
@@ -413,7 +413,8 @@ def write_cards(reviews, final, brief, weak_syms, neg_syms):
         "dissent는 exclude·unsure 판정이 있으면 그 의견 1문장(없으면 빈 문자열, 화면에 '반대 의견' 라벨이 붙으므로 '~반대 의견이 있습니다'로 끝내지 않는다)\n"
         "- 수치는 쓰지 않는다(화면이 최신 수치를 따로 보여준다).\n"
         "- 문장 끝은 대시보드 문구와 같은 존칭으로 통일한다(예: '~에 적합합니다', '~위험이 있습니다').\n"
-        "- 다른 종목을 가리킬 때는 6자리 코드가 아니라 상품명으로 쓴다."
+        "- 다른 종목을 가리킬 때는 6자리 코드가 아니라 상품명으로 쓴다.\n"
+        "- 화면 용어에 맞춰 '분배금'·'분배' 대신 '배당'으로, '옵션 프리미엄' 대신 '옵션 판매 대금'으로 쓰고, 웹 주소는 넣지 않는다."
     )
     resp, _ = call(system, user, schema=WRITE_SCHEMA, effort="low")
     return json.loads(_text(resp))
