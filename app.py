@@ -1,5 +1,6 @@
 import html
 import json
+import re
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -116,6 +117,9 @@ XP_CSS = """
 .xp-wrap h3.xp-title { margin:0; padding:0; font-size:1.05rem; font-weight:800; color:var(--text); }
 .xp-count { font-size:0.75rem; font-weight:600; color:var(--accent); white-space:nowrap; }
 .xp-target { font-size:0.8rem; color:var(--text-muted); margin:2px 0 4px; }
+.xp-criteria { font-size:0.75rem; color:var(--text-2); line-height:1.5; margin:4px 0 2px; padding:6px 8px;
+               background:var(--bg); border:1px solid var(--border); border-radius:8px; }
+.xp-criteria b { font-weight:600; color:var(--text-muted); margin-right:4px; }
 .xp-card ul.xp-picks { list-style:none; margin:0; padding:0; counter-reset:xp; }
 /* 종목마다 독립 타일 — 선 한 줄로만 나뉘면 종목 경계가 흐려져서(2026-11-11 사용자 피드백) */
 .xp-wrap li.xp-pick { counter-increment:xp; background:var(--bg); border:1px solid var(--border); border-radius:10px;
@@ -166,8 +170,15 @@ XP_CSS = """
 """
 
 
+def _codes_to_names(text: str, by_sym: pd.DataFrame) -> str:
+    """AI 근거 문장 속 6자리 종목코드를 상품명으로 바꾼다(방문자는 코드를 모른다)."""
+    # \b는 한글도 단어 글자로 봐 "458760은"을 놓친다 → 영숫자 기준 경계
+    return re.sub(r"(?<![0-9A-Za-z])[0-9][0-9A-Z]{5}(?![0-9A-Za-z])",
+                  lambda m: by_sym.at[m.group(), "Name"] if m.group() in by_sym.index else m.group(), text)
+
+
 def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
-    """전문가 3인 합의 추천 — 문구는 json(expert_picks.py), 수치는 스냅샷에서 직접."""
+    """AI Agent 3인 검토 추천(코드 순위 + AI 제외 검토) — 문구는 json(expert_picks.py), 수치는 스냅샷에서 직접."""
     e = html.escape
     by_sym = df.set_index("Symbol")
     n_experts = len(data["experts"])
@@ -187,16 +198,17 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
                        else "<b>1년 분배 없음</b>")
                 metrics = " · ".join(f'<span class="m">{m}</span>' for m in (
                     div, f'1년 총수익(배당 포함) <b>{_signed_pct(row["1Y총수익률"])}</b>',
+                    f'1년 변동성 <b>{row["1Y변동성"]:.1f}%</b>', f'1년 최대낙폭 <b>{round(row["1Y최대낙폭"], 1) + 0.0:.1f}%</b>',   # +0.0: −0.0% 표시 방지
                     f'시총 <b>{row["시총"]:,.0f}억</b>'))
             else:
                 name, metrics = p["name"], "스냅샷 없음"
             # 배지는 이견이 있을 때만 — 전원 찬성은 제목 옆 요약 한 번으로 충분
             badge = ("" if p["votes"] == n_experts
                      else f'<span class="xp-badge">유지 판정 {p["votes"]}/{n_experts}</span>')
-            extra = "".join(
-                f'<div class="xp-{cls}"><b>{label}</b>{e(p[key])}</div>'
-                for cls, label, key in (("caution", "유의", "caution"), ("dissent", "반대 의견", "dissent"))
-                if p.get(key))
+            notes = [("caution", "유의", p.get("caution")), ("dissent", "반대 의견", p.get("dissent"))]
+            if "커버드콜" in name:   # 구조 고지는 AI 문구와 무관하게 항상
+                notes.insert(0, ("caution", "구조", "분배금 일부가 옵션 프리미엄이나 원금에서 나올 수 있고, 주가 상승분은 제한됩니다."))
+            extra = "".join(f'<div class="xp-{cls}"><b>{label}</b>{e(text)}</div>' for cls, label, text in notes if text)
             info = (f'<a class="xp-info" href="https://www.k-etf.com/etf/{e(p["symbol"])}" target="_blank"'
                     f' rel="noopener" aria-label="{e(name)} 상품정보 (새 창)">상품정보 ↗</a>')
             items.append(
@@ -209,7 +221,9 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
         cards.append(
             f'<article class="xp-card" id="{cid}"><div class="xp-card-head"><h3 class="xp-title">{e(b["title"])}</h3>'
             f'<span class="xp-count">{len(items)}종목</span></div>'
-            f'<div class="xp-target">{e(b["target"])}</div><ul class="xp-picks">{"".join(items)}</ul></article>'
+            f'<div class="xp-target">{e(b["target"])}</div>'
+            + (f'<div class="xp-criteria"><b>선정 기준</b>{e(b["criteria"])}</div>' if b.get("criteria") else "")
+            + f'<ul class="xp-picks">{"".join(items)}</ul></article>'
         )
     views = "".join(
         f'<li><b>{e(x["name"])}</b> {e(x["view"])}<span class="xp-src">'
@@ -221,16 +235,26 @@ def render_expert_picks(data: dict, df: pd.DataFrame) -> None:
         for x in data["experts"]
     )
     n_src = sum(min(len(x.get("sources", [])), 3) for x in data["experts"])
+    titles = {b["key"]: b["title"] for b in data["bundles"]}
+    excluded = data.get("excluded", [])
+    excluded_html = ("" if not excluded else
+        f'<details><summary>AI 검토로 제외한 종목 {len(excluded)}건</summary><ul>'
+        + "".join(f'<li><b>{e(x["name"])}</b> · {e(titles.get(x["bundle"], x["bundle"]))} 순위 {x["rank"]}위'
+                  + "".join(f'<div class="xp-reason">{e(_codes_to_names(r, by_sym))}</div>' for r in x["reasons"])
+                  + "</li>" for x in excluded)
+        + "</ul></details>")
+    asof = str(df["기준일"].max())
     st.markdown(f"""<style>{XP_CSS}</style>
-<section class="xp-wrap" aria-label="AI Agent 3인 합의 추천">
-<div class="xp-head"><h2 class="xp-h">AI Agent 3인 합의 추천</h2>
+<section class="xp-wrap" aria-label="AI Agent 3인 검토 추천">
+<div class="xp-head"><h2 class="xp-h">AI Agent 3인 검토 추천</h2>
 <span class="xp-date">주 1회 갱신 · {e(data["generated_at"][:10])} 논의 · {consensus}</span></div>
 <div class="xp-summary">{e(data["market_summary"])}</div>
 <div class="xp-disclaimer">묶음별 목적 기준으로 코드가 순위를 매기고, 거시·배당·위험관리 관점의 AI Agent 3명이 상품 구조와 공시를 검토한 결과입니다. 정보 제공용이며 투자 권유가 아닙니다.</div>
 <nav class="xp-nav" aria-label="추천 묶음 바로가기">{"".join(nav)}</nav>
 <div class="xp-grid" role="region" aria-label="추천 묶음 {len(cards)}개">{"".join(cards)}</div>
 <details><summary>Agent별 의견과 참고 출처 {n_src}건</summary><ul>{views}</ul></details>
-<div class="xp-note">선정 기준: 목적 순위 상위 종목 중 AI Agent 2명 이상이 근거를 들어 제외한 종목을 빼고 순위대로 3개를 싣습니다. 지난주 종목은 5위 안이면 유지합니다. 수치는 최신 스냅샷 기준이며, 1년 총수익은 분배금을 포함합니다(아래 표의 1Y수익률은 가격 기준).</div>
+{excluded_html}
+<div class="xp-note">선정 기준: 목적 순위 상위 종목 중 AI Agent 2명 이상이 근거를 들어 제외한 종목을 빼고 순위대로 3개를 싣습니다. 지난주 종목은 5위 안이면 유지합니다. 수치는 {asof} 종가 기준 최근 1년(2년 연환산은 최근 2년)이며, 1년 총수익은 분배금을 포함합니다(아래 표의 1Y수익률은 가격 기준). 과거 수치는 앞으로의 수익을 보장하지 않습니다.</div>
 </section>""", unsafe_allow_html=True)
 
 

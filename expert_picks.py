@@ -87,6 +87,7 @@ def _defense_ok(d: pd.DataFrame) -> pd.Series:
 BUNDLES = [
     {"key": "income", "title": "월배당 현금흐름",
      "target": "매달 생활비·현금흐름이 필요한 분",
+     "criteria": f"월배당 중 1·2년 주가 원금 이상, 1년 보유 원금 유지율 {INCOME_MIN_KEEP}% 이상, 1년 낙폭 {INCOME_MAX_DD}% 이내 → 배당률 높은 순",
      "brief": f"매달 분배금이 나오고 분배금을 꺼내 써도 원금(주가)이 유지되는 상품 중 배당률이 높은 것. 자격(코드 확인): 배당주기 월초·월중, "
               f"1Y배당률 {INCOME_MIN_YIELD:g}% 이상, 1Y·2Y 주가 원금 이상(상장 2년 미만은 배당률 {INCOME_YOUNG_MAX_YIELD}% 이하), "
               f"1Y보유원금유지율 {INCOME_MIN_KEEP}% 이상, 분배추세 {INCOME_MIN_TREND}% 이상, 1Y최대낙폭 {INCOME_MAX_DD}%보다 얕음, 단일종목 기초 제외. "
@@ -94,12 +95,14 @@ BUNDLES = [
      "ok": _income_ok},
     {"key": "growth", "title": "장기 성장",
      "target": "10년 이상 길게 모아갈 분",
+     "criteria": "광범위 시장 지수형(같은 지수는 시총 1위만) → 2년 연환산 총수익 높은 순",
      "brief": "총수익(가격+배당) 최대. 자격(코드 확인): 광범위 시장 지수형(KOSPI200·코스피·코스닥150·S&P500·나스닥100·"
               "선진국·전세계·다우존스30)만, 커버드콜·채권혼합·액티브 제외. 같은 시장(주간 상관 0.9 이상)은 시총 1위만 남기고 "
               "2년 연환산 총수익률 순으로 줄 세운다. 높은 변동성은 장기 보유 전제라 제외 사유가 아니다.",
      "ok": _growth_ok},
     {"key": "defense", "title": "안정·방어",
      "target": "변동성을 줄이거나 대기 자금을 둘 분",
+     "criteria": f"주식과 따로 움직이고 1년 변동성 {DEF_ELIG_VOL}% 이하 중 변동성 대비 수익이 가장 효율적인 상품 → 1년 총수익 높은 순",
      "brief": f"하락장 완충·현금성·채권 등 주식과 다르게 움직이는 상품. 자격(코드 확인): 주식상관 {DEF_ELIG_CORR} 이하, "
               f"1Y변동성 {DEF_ELIG_VOL}% 이하, 1Y최대낙폭 {DEF_ELIG_DD}%보다 얕음. 목적은 변동성 최소 + 총수익 최대라 "
               "자기보다 변동성이 낮으면서 1Y 총수익도 높은 상품이 있으면 뺀다(효율적 경계). 남은 상품을 1Y 총수익 순으로 줄 세운다.",
@@ -333,7 +336,8 @@ def review(expert, table, ref, today, brief):
         "- exclude: 목적을 해치는 구체적 문제가 있음. '다른 종목이 더 낫다'·'시장 전망이 나쁘다'는 제외 사유가 아니다. "
         "evidence에 근거 URL이나 후보 표의 어느 수치인지를 반드시 적는다(근거가 비면 제외로 세지 않는다)\n"
         "- unsure: 점검 항목을 확인하지 못했거나 판단이 엇갈림(제외로 세지 않는다)\n"
-        "reason은 한국어 1문장(50자 안팎). market_view는 당신 관점의 이번 주 시장 판단 2문장."
+        "reason은 한국어 1문장(50자 안팎). reason·evidence에서 다른 종목은 6자리 코드가 아니라 상품명으로 쓴다(화면에 그대로 공개된다). "
+        "market_view는 당신 관점의 이번 주 시장 판단 2문장."
     )
     tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 5}]
     resp, sources = call(system, user, tools=tools, schema=REVIEW_SCHEMA)
@@ -480,7 +484,7 @@ def main(dry_run=False, shortlist_only=False):
         "experts": [{"key": r["expert"]["key"], "name": r["expert"]["name"], "view": views.get(r["expert"]["key"], ""),
                      "sources": r["sources"]} for r in reviews],
         "bundles": [{
-            "key": b["key"], "title": b["title"], "target": b["target"],
+            "key": b["key"], "title": b["title"], "target": b["target"], "criteria": b["criteria"],
             "picks": [{
                 "symbol": p["symbol"], "name": p["name"], "rank": p["rank"],
                 "votes": p["keep"],   # app.py 배지 호환: 유지(keep) 판정 수
