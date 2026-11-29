@@ -402,8 +402,8 @@ def sticky_dataframe(df, fmt=None, height=None, mobile_hide=None):
     """
     orig = df.copy().reset_index(drop=True)
     if height is None:
-        # 헤더 50px + 행당 ~34px, 최대 760px
-        height = min(50 + len(orig) * 34, 760)
+        # 실측(2026-11-29) 헤더·행 모두 28px(PC·모바일 같음) → 행당 29px + 가로 스크롤바 여유, 최대 760px
+        height = min(40 + len(orig) * 29, 760)
     disp = df.copy().reset_index(drop=True)
     if fmt:
         for col, pattern in fmt.items():
@@ -728,9 +728,10 @@ with tab1:
         sticky_dataframe(top_ret[cols_ret], fmt=fmt_ret)
 
     st.caption(
-        f"위 두 표 기준 — 주가 등락: {TERMS['주가 등락']} 위 추천 카드의 「1년 총수익(배당 포함)」과 다릅니다. "
-        f"월 배당률: {TERMS['월 배당률']} "
-        "\\* 상장 1년 미만 종목은 1년 주가 등락이 상장일 이후 기준입니다."
+        "위 두 표 읽는 법\n"
+        "- **주가 등락**: 배당을 뺀 주가 변화만 본 값입니다. 위 추천 카드의 「1년 총수익」은 배당까지 더한 값이라 서로 다릅니다.\n"
+        "- **월 배당률**: 최근 1회 월배당 ÷ 현재 주가입니다. 1년으로 환산하지 않은 값입니다.\n"
+        "- **종목명 앞 \\***: 상장 1년이 안 된 종목입니다. 1년 주가 등락은 상장일 이후 기준입니다."
     )
 
 
