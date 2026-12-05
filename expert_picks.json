@@ -1,88 +1,88 @@
 {
-  "asof": "2026-11-27",
-  "generated_at": "2026-11-29 00:50",
+  "asof": "2026-12-04",
+  "generated_at": "2026-12-05 13:55",
   "model": "claude-opus-5-5",
   "method": "rank_then_review",
-  "market_summary": "금리 인상과 주식 급등락 속에 방어·배당 자산의 분산이 중요한 주입니다.",
+  "market_summary": "국내외 주식 변동성이 커지면서 현금성·단기금리 상품의 상대적 매력이 부각된 한 주입니다.",
   "experts": [
     {
       "key": "macro",
       "name": "거시·자산배분",
-      "view": "금리 인상으로 현금성 자산 매력이 커져 방어·배당 분산 구성이 유리합니다.",
+      "view": "원화 강세와 증시 급변동 속에 단기금리·현금성 자산이 상대적으로 매력적입니다.",
       "sources": [
         {
-          "title": "한은 기준금리 3.25%로 상향…고성장·고물가에 유동성 고삐 죘다",
-          "url": "https://www.segye.com/newsView/20261126507219"
+          "title": "KODEX CD1년금리플러스액티브(합성)(481050)주가, 분배금,구성종목",
+          "url": "https://www.funetf.co.kr/product/etf/view/KR7481050003"
         },
         {
-          "title": "[속보] 11월 한은 금통위, 기준금리 0.25%p 인상…연 3.25% - 한국금융신문",
-          "url": "https://www.fntimes.com/html/view.php?ud=202611260950348434179ad43907_18"
+          "title": "삼성 KODEX CD1년금리플러스액티브 월배당 전환",
+          "url": "https://www.dt.co.kr/article/11636380"
         },
         {
-          "title": "| 한국은행 기준금리 추이(목록)",
-          "url": "https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643"
+          "title": "삼성운용, ‘KODEX CD1년금리플러스액티브’ 월배당 전환 - 마이데일리",
+          "url": "https://mydaily.co.kr/page/view/2024123011371091477"
         },
         {
-          "title": "Date and time notation in South Korea",
-          "url": "https://en.wikipedia.org/wiki/Date_and_time_notation_in_South_Korea"
+          "title": "삼성운용, KODEX CD1년금리플러스액티브 월배당 전환 - 머니투데이",
+          "url": "https://news.mt.co.kr/mtview.php?no=2024123008365212226"
         },
         {
-          "title": "2026 KBO League season",
-          "url": "https://en.wikipedia.org/wiki/2026_KBO_League_season"
+          "title": "\"금리형 ETF 끝판왕\" 'KODEX CD1년금리플러스액티브' 순자산 2조원 돌파",
+          "url": "https://biz.newdaily.co.kr/site/data/html/2025/03/07/2025030700183.html"
         }
       ]
     },
     {
       "key": "income",
       "name": "배당·인컴",
-      "view": "단기금리형 인컴 매력이 커졌고, 주식형 월배당은 원금 감소를 점검해야 합니다.",
+      "view": "옵션 판매 대금보다 실적 배당이나 이자가 재원인 상품이 원금 유지에 유리합니다.",
       "sources": [
         {
-          "title": "한은 기준금리 3.25%로 상향…고성장·고물가에 유동성 고삐 죘다",
-          "url": "https://www.segye.com/newsView/20261126507219"
+          "title": "한국은행경제통계시스템",
+          "url": "https://ecos.bok.or.kr/#/"
         },
         {
-          "title": "[속보] 11월 한은 금통위, 기준금리 0.25%p 인상…연 3.25% - 한국금융신문",
-          "url": "https://www.fntimes.com/html/view.php?ud=202611260950348434179ad43907_18"
+          "title": "국고채 금리 일제히 하락…코스피 급락에 위험회피 확산 < 경제 < 종합뉴스 < 기사본문 - 스페셜타임스",
+          "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=494170"
         },
         {
-          "title": "| 한국은행 기준금리 추이(목록)",
-          "url": "https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643"
+          "title": "채권·금리 - 데이터센터 - 한국경제",
+          "url": "https://datacenter.hankyung.com/rates-bonds"
         },
         {
-          "title": "Date and time notation in South Korea",
-          "url": "https://en.wikipedia.org/wiki/Date_and_time_notation_in_South_Korea"
+          "title": "원/달러 환율 1,329.70원 (-7.80원) KOSPI 5,221.17 (+305.49, +6.21%) KOSDAQ",
+          "url": "https://file.hanaw.com/download/research/FileServer/WEB/info/daily/2026/11/30/Daily_261201.pdf"
         },
         {
-          "title": "2026 KBO League season",
-          "url": "https://en.wikipedia.org/wiki/2026_KBO_League_season"
+          "title": "국고채 금리 하락 전환…코스피 급락속 위험회피(종합) : 네이트 뉴스",
+          "url": "https://m.news.nate.com/view/20261204n25300"
         }
       ]
     },
     {
       "key": "risk",
       "name": "위험관리",
-      "view": "국내 주식 조정이 커 낙폭 관리와 금리 상품의 완충 역할이 중요합니다.",
+      "view": "주식형과 커버드콜 월배당은 단기 낙폭과 원금 감소 위험을 함께 살펴야 합니다.",
       "sources": [
         {
-          "title": "[MD증시] 금리 인상 버틴 코스피…4800선 찍고 상승폭 반납 - 마이데일리",
-          "url": "https://www.mydaily.co.kr/page/view/2026112615555889270"
+          "title": "한 달에 두 번 배당 받고 싶다면…변동장에 뜨는 美다우존스배당ETF ‘눈길’ - 헤럴드경제",
+          "url": "https://biz.heraldcorp.com/article/10887718"
         },
         {
-          "title": "[e마켓클로징] 코스피 4711 강보합···금리 인상에 상승폭 반납 < e브리핑 < 기사본문 - 시사저널e",
-          "url": "https://www.sisajournal-e.com/news/articleView.html?idxno=425350"
+          "title": "美 배당주에 커버드콜 더해 월중·월말 분배…TIGER ETF 주목",
+          "url": "https://www.metroseoul.co.kr/article/20260929500126"
         },
         {
-          "title": "증안펀드 가동 기대감? 코스피 3거래일 만에 4900선 회복",
-          "url": "https://seoul.co.kr/news/economy/securities/2026/11/27/20261127500238"
+          "title": "TIGER 미국배당다우존스타겟데일리커버드콜(0008S0)주가, 분배금,구성종목",
+          "url": "https://www.funetf.co.kr/product/etf/view/KR70008S0004"
         },
         {
-          "title": "평소 하루 등락폭의 10분의 1 수준에 그친 코스피 · 치킨스탁",
-          "url": "https://www.chickstockfi.com/report/2026-11-26?market=kr"
+          "title": "TIGER 미국AI빅테크10타겟데일리커버드콜 493810 코스피",
+          "url": "https://m.finance.daum.net/quotes/A493810/news/stock/20250120113013879"
         },
         {
-          "title": "2026년 11월 4주차 경제뉴스 분석｜코스피 급락·기준금리 전망·AI 반도체 위기와 환율·주식시장 흐름 - KORI Insight",
-          "url": "https://koriinsight.com/2026-november-week-4-economic-news-analysis-kr/"
+          "title": "`TIGER 미국배당다우존스타겟데일리커버드콜`, 순자산 1000억원 돌파",
+          "url": "https://www.dt.co.kr/article/11645436"
         }
       ]
     }
@@ -92,14 +92,15 @@
       "key": "income",
       "title": "월배당 현금흐름",
       "target": "매달 생활비·현금흐름이 필요한 분",
+      "criteria": "월배당 중 1·2년 주가 원금 이상, 1년 보유 원금 유지율 90% 이상, 1년 낙폭 -25% 이내 → 배당률 높은 순",
       "picks": [
         {
           "symbol": "0089D0",
           "name": "KODEX 금융고배당TOP10",
           "rank": 2,
           "votes": 3,
-          "reason": "옵션 없이 금융 고배당주에 투자해 월배당 재원이 탄탄한 점이 강점입니다.",
-          "caution": "상장 기간이 짧고 금융업 쏠림 위험이 있습니다.",
+          "reason": "금융주 실적 배당이 재원이라 월배당 현금흐름 목적에 적합합니다.",
+          "caution": "상장 기간이 짧고 금융 업종에 집중된 위험이 있습니다.",
           "dissent": ""
         },
         {
@@ -107,8 +108,8 @@
           "name": "TIGER 코리아배당다우존스",
           "rank": 3,
           "votes": 3,
-          "reason": "국내 배당주에 직접 투자하는 구조로 월배당 목적에 적합합니다.",
-          "caution": "최대낙폭이 기준선에 가까워 하락 위험이 있습니다.",
+          "reason": "옵션 없이 배당주에 투자해 배당이 늘고 있는 점이 강점입니다.",
+          "caution": "상장 기간이 짧고 낙폭이 기준선에 가까운 위험이 있습니다.",
           "dissent": ""
         },
         {
@@ -116,25 +117,25 @@
           "name": "TIGER 은행고배당플러스TOP10",
           "rank": 4,
           "votes": 3,
-          "reason": "은행주 배당을 재원으로 분배가 늘고 원금도 지켜진 점이 강점입니다.",
-          "caution": "은행업에 쏠려 업황 변화 위험이 있습니다.",
+          "reason": "은행주 배당이 재원이고 원금 유지와 배당 성장이 확인된 점이 강점입니다.",
+          "caution": "은행 업종에 집중되어 업황 변화에 민감한 위험이 있습니다.",
           "dissent": ""
         }
-      ],
-      "criteria": "월배당 중 1·2년 주가 원금 이상, 1년 보유 원금 유지율 90% 이상, 1년 낙폭 -25% 이내 → 배당률 높은 순"
+      ]
     },
     {
       "key": "growth",
       "title": "장기 성장",
       "target": "10년 이상 길게 모아갈 분",
+      "criteria": "광범위 시장 지수형(같은 지수는 시총 1위만) → 2년 연환산 총수익 높은 순",
       "picks": [
         {
           "symbol": "069500",
           "name": "KODEX 200",
           "rank": 1,
           "votes": 3,
-          "reason": "국내 대표 지수형으로 규모와 유동성이 가장 커 장기 성장에 적합합니다.",
-          "caution": "최근 국내 주식 급락으로 변동성이 큰 위험이 있습니다.",
+          "reason": "국내 대표지수를 따르는 시총 최대 상품으로 장기 성장에 적합합니다.",
+          "caution": "최근 국내 증시 급락처럼 단기 변동성이 큰 위험이 있습니다.",
           "dissent": ""
         },
         {
@@ -142,8 +143,8 @@
           "name": "TIGER 미국나스닥100",
           "rank": 2,
           "votes": 3,
-          "reason": "나스닥100 대표 상품으로 미국 기술주 장기 성장에 적합합니다.",
-          "caution": "최근 1년 총수익이 마이너스로, 기술주 조정과 환율 변동 영향이 원인입니다.",
+          "reason": "나스닥100을 추종하는 대표 상품으로 장기 성장 목적에 적합합니다.",
+          "caution": "미국 기술주 조정과 원화 강세로 최근 1년 총수익이 마이너스이며 환노출 위험이 있습니다.",
           "dissent": ""
         },
         {
@@ -151,25 +152,25 @@
           "name": "TIGER 미국S&P500",
           "rank": 3,
           "votes": 3,
-          "reason": "S&P500 대표 상품으로 규모가 크고 구조가 단순한 점이 강점입니다.",
-          "caution": "최근 1년 총수익이 마이너스로, 미국 주식 조정과 환율 변동 영향이 원인입니다.",
+          "reason": "S&P500을 추종하는 대표 상품으로 규모와 유동성이 충분합니다.",
+          "caution": "미국 증시 조정과 원화 강세로 최근 1년 총수익이 마이너스이며 환율 영향을 받습니다.",
           "dissent": ""
         }
-      ],
-      "criteria": "광범위 시장 지수형(같은 지수는 시총 1위만) → 2년 연환산 총수익 높은 순"
+      ]
     },
     {
       "key": "defense",
       "title": "안정·방어",
       "target": "변동성을 줄이거나 대기 자금을 둘 분",
+      "criteria": "주식과 따로 움직이고 1년 변동성 10% 이하 중 변동성 대비 수익이 가장 효율적인 상품 → 1년 총수익 높은 순",
       "picks": [
         {
           "symbol": "496020",
           "name": "WON 전단채플러스액티브",
           "rank": 1,
           "votes": 3,
-          "reason": "초단기 전단채 중심으로 변동성이 매우 낮아 방어 목적에 적합합니다.",
-          "caution": "전단채 발행사 신용위험이 있습니다.",
+          "reason": "초단기 우량 전단채 위주로 변동성이 낮고 이자 수익이 꾸준합니다.",
+          "caution": "발행 기업의 신용 위험이 있습니다.",
           "dissent": ""
         },
         {
@@ -177,8 +178,8 @@
           "name": "KODEX 머니마켓액티브",
           "rank": 2,
           "votes": 3,
-          "reason": "초대형 머니마켓 상품으로 유동성과 안정성이 강점입니다.",
-          "caution": "",
+          "reason": "초대형 머니마켓형으로 변동성이 매우 낮아 현금성 방어에 적합합니다.",
+          "caution": "금리가 내려가면 수익도 함께 줄어드는 위험이 있습니다.",
           "dissent": ""
         },
         {
@@ -186,12 +187,11 @@
           "name": "KODEX CD1년금리플러스액티브(합성)",
           "rank": 3,
           "votes": 3,
-          "reason": "CD1년 금리를 따라가 금리 인상기 현금성 대안으로 적합합니다.",
-          "caution": "합성 구조라 스왑 거래상대방 위험이 있습니다.",
+          "reason": "CD 금리를 따라 변동성이 극히 낮고 주식과 다르게 움직이는 점이 강점입니다.",
+          "caution": "합성형이라 스왑 거래상대방 위험이 있습니다.",
           "dissent": ""
         }
-      ],
-      "criteria": "주식과 따로 움직이고 1년 변동성 10% 이하 중 변동성 대비 수익이 가장 효율적인 상품 → 1년 총수익 높은 순"
+      ]
     }
   ],
   "excluded": [
@@ -201,13 +201,20 @@
       "name": "TIGER 미국배당다우존스타겟데일리커버드콜",
       "rank": 1,
       "reasons": [
-        "거시·자산배분: 상장 2년 미만이며, 같은 전략의 오래된 상품 두 개가 모두 2년 원금을 지키지 못했습니다. (참고표 기준 같은 미국배당다우존스 커버드콜 전략의 오래된 상품인 458760은 2Y주가 -3.9%, 483290은 2Y주가 -8.3%입니다. 0008S0은 연 10% 수준의 분배를 목표로 하는데(funetf.co.kr/product/etf/view/KR70008S0004, metroseoul.co.kr/article/20260929500126), 배당만으로는 이 분배를 채우기 어려워 원금 일부가 분배 재원으로 쓰일 위험이 있습니다.)",
-        "배당·인컴: 상장 2년이 안 된 상품인데, 같은 전략의 오래된 상품들이 2년 동안 원금을 지키지 못했습니다. (참고표 기준 같은 미국배당다우존스 타겟커버드콜 전략의 2Y주가가 458760은 -3.9%, 483290은 -8.3%, 490600(유사 전략)은 -16.9%입니다. 0008S0은 2Y 데이터가 없습니다(-). 분배 재원은 SCHD 등 배당과 옵션 프리미엄이며, 환헤지는 하지 않습니다(https://www.funetf.co.kr/product/etf/view/KR70008S0004).)",
-        "위험관리: 같은 전략의 오래된 상품들이 2년 원금을 지키지 못해 원금 유지형 월배당 목적에 맞지 않습니다 (참고표: 같은 미국배당다우존스 타겟커버드콜 전략의 458760 2Y주가 -3.9%, 483290 2Y주가 -8.3%입니다. 0008S0은 상장 2년 미만(2Y 없음)이고 배당률은 12.3%이며, 환노출(H 아님)이라 원화 강세 때 손실 위험도 있습니다.)"
+        "거시·자산배분: 상장 2년 미만으로, 같은 미국배당다우존스 커버드콜 전략의 오래된 상품들이 2년 원금을 지키지 못했습니다. (참고 표의 2Y주가: TIGER 미국배당다우존스타겟커버드콜2호 -4.0%, KODEX 미국배당다우존스타겟커버드콜 -8.5%. 같은 기초지수에 커버드콜을 더한 구조라 원금이 서서히 줄어들 위험이 있습니다. 환헤지가 없어 최근 원화 강세(1,321원, https://www.khan.co.kr/article/202612032015005)도 원화 기준 주가에 부담이 됩니다.)",
+        "배당·인컴: 상장 2년 미만인데, 같은 전략의 오래된 상품 두 개가 모두 2년 원금을 지키지 못했습니다. (참고표에서 같은 전략인 TIGER 미국배당다우존스타겟커버드콜2호의 2Y주가는 -4.0, KODEX 미국배당다우존스타겟커버드콜은 -8.5입니다. 본 상품은 배당률 12.4로, 상당 부분이 원금을 잠식하기 쉬운 커버드콜 옵션 프리미엄에서 나옵니다. 상장 2년 미만이라 2Y주가가 없습니다.)",
+        "위험관리: 같은 전략의 오래된 상품들이 2년 동안 주가 원금을 지키지 못해 원금 유지 위험이 있습니다. (참고 표의 2Y주가: TIGER 미국배당다우존스타겟커버드콜2호 -4.0%, KODEX 미국배당다우존스타겟커버드콜 -8.5%. 이 상품은 상장 2년 미만이며 하루 단위 옵션 매도로 연 10% 수준의 프리미엄을 목표로 하고, 환헤지를 하지 않습니다. https://www.metroseoul.co.kr/article/20260929500126)"
       ]
     }
   ],
   "history": [
+    {
+      "date": "2026-12-05",
+      "added": [],
+      "removed": [],
+      "_added_syms": [],
+      "_removed_syms": []
+    },
     {
       "date": "2026-11-29",
       "added": [
