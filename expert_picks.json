@@ -1,88 +1,88 @@
 {
-  "asof": "2026-12-11",
-  "generated_at": "2026-12-12 21:40",
+  "asof": "2026-12-18",
+  "generated_at": "2026-12-19 11:52",
   "model": "claude-opus-5-5",
   "method": "rank_then_review",
-  "market_summary": "코스피 급락으로 변동성이 커져 현금성·단기채의 완충 역할이 중요해졌습니다.",
+  "market_summary": "국내외 주가가 반등했지만 금리 부담과 단기 변동성이 남아 있습니다.",
   "experts": [
     {
       "key": "macro",
       "name": "거시·자산배분",
-      "view": "주식 변동성이 커진 국면이라 단기 금리형·현금성 자산의 완충 역할이 커졌습니다.",
+      "view": "국내외 주식 조정이 깊어 주식형 상품은 원금 변동 위험이 큽니다.",
       "sources": [
         {
-          "title": "우리금융硏, 12월 코스피 5500·환율 1325원 전망…美 추가 긴축 변수",
-          "url": "https://m.megaeconomy.co.kr/news/amp.html?ncode=1065587642868153"
+          "title": "한국은행",
+          "url": "https://www.bok.or.kr/portal/main/main.do"
         },
         {
-          "title": "증시 약세에 국고채 금리 전 구간 하락…3년물 3.704% : 금융 : 재경일보",
-          "url": "https://news.jkn.co.kr/post/1149722"
+          "title": "Date and time notation in South Korea",
+          "url": "https://en.wikipedia.org/wiki/Date_and_time_notation_in_South_Korea"
         },
         {
-          "title": "국고채 금리 일제히 하락…코스피 급락에 위험회피 확산 < 경제 < 종합뉴스 < 기사본문 - 스페셜타임스",
-          "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=494170"
+          "title": "2026 KBO League season",
+          "url": "https://en.wikipedia.org/wiki/2026_KBO_League_season"
         },
         {
-          "title": "원/달러 환율 1,329.70원 (-7.80원) KOSPI 5,221.17 (+305.49, +6.21%) KOSDAQ",
-          "url": "https://file.hanaw.com/download/research/FileServer/WEB/info/daily/2026/11/30/Daily_261201.pdf"
+          "title": "주요 금리 2026: 기준금리·국고채·코픽스 추이",
+          "url": "https://www.currentq.kr/rates"
         },
         {
-          "title": "[12월 11일 국내 증시] 코스피 5,064선 급락, AI 부채 경색과 외국인 현물 투매 · 하윌라 리서치",
-          "url": "https://havilahresearch.com/research/articles/kr-market-wrap-2026-12-11/"
+          "title": "한국은행 기준금리 2026: 현재 3.25%, 추이와 변경 연표",
+          "url": "https://www.currentq.kr/rates/base"
         }
       ]
     },
     {
       "key": "income",
       "name": "배당·인컴",
-      "view": "원금을 떼어 배당하는 구조인지와 환율이 원금을 줄이는지 함께 볼 시기입니다.",
+      "view": "원화 강세로 환노출 해외 상품은 환손실 위험이 있고, 현금성 상품에는 우호적입니다.",
       "sources": [
         {
-          "title": "“美 금리 인상 전망에 뒷걸음질”…코스피 1.27% 하락, 5300선 내줘 - 디지털데일리",
-          "url": "https://www.ddaily.co.kr/page/view/2026120915480502015"
+          "title": "[오늘의 채권ㆍ외환 메모] (12월18일)",
+          "url": "https://kbthink.com/news-list/view.html?newsId=20261218072148158"
         },
         {
-          "title": "\"美 금리 올려도 5,500 간다\"…남은 변수는 '이것'",
-          "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612070170"
-        },
-        {
-          "title": "우리금융硏, 12월 코스피 5500·환율 1325원 전망…美 추가 긴축 변수",
-          "url": "https://megaeconomy.co.kr/news/newsview.php?ncode=1065587642868153"
-        },
-        {
-          "title": "\"미국 금리 올려도 환율 안정…연말 코스피 5,500 전망\" - 서플",
-          "url": "https://supple.kr/news/cmxcwhzvv59rqdgw0bl8pwhwo"
-        },
-        {
-          "title": "[증시 레이더] 코스피, 美 금리 결정 앞두고 1.27% 하락⋯5,260선 마감",
-          "url": "https://www.foeconomy.co.kr/id/bblHc1MxRuemZ4UTl2Ds"
-        }
-      ]
-    },
-    {
-      "key": "risk",
-      "name": "위험관리",
-      "view": "현금성 자산과 단기채로 완충하고 해외 상품은 환율 위험도 함께 봐야 합니다.",
-      "sources": [
-        {
-          "title": "[김남현의 채권썰] 증시·연준·KTB 콘퍼런스가 가른다 - 이투데이",
-          "url": "https://www.etoday.co.kr/news/view/2657258"
+          "title": "[오늘의 채권ㆍ외환 메모] (12월17일)",
+          "url": "https://kbthink.com/news-list/view.html?newsId=20261217072227990"
         },
         {
           "title": "우리금융硏, 12월 코스피 5500·환율 1325원 전망…美 추가 긴축 변수",
           "url": "https://m.megaeconomy.co.kr/news/amp.html?ncode=1065587642868153"
         },
         {
-          "title": "[12월 11일 국내 증시] 코스피 5,064선 급락, AI 부채 경색과 외국인 현물 투매 · 하윌라 리서치",
-          "url": "https://havilahresearch.com/research/articles/kr-market-wrap-2026-12-11/"
+          "title": "코스피 상승세 주춤하자 국고채 장기물 금리 일제히 하락",
+          "url": "https://news.jkn.co.kr/post/1165029"
+        },
+        {
+          "title": "원/달러 환율 1,329.70원 (-7.80원) KOSPI 5,221.17 (+305.49, +6.21%) KOSDAQ",
+          "url": "https://file.hanaw.com/download/research/FileServer/WEB/info/daily/2026/11/30/Daily_261201.pdf"
+        }
+      ]
+    },
+    {
+      "key": "risk",
+      "name": "위험관리",
+      "view": "환율 하락 손실, 금융 업종 낙폭, 합성 구조의 숨은 위험을 함께 점검할 때입니다.",
+      "sources": [
+        {
+          "title": "국내 금융시장 일일동향(12.19일) (금융시장분석과) ◈국내금융시장은단기간주가·환율변동에따른이익실현물량이 이어진영향등으로주가혼조세,",
+          "url": "https://www.fsc.go.kr/comm/getFile?srvcId=BBSTY1&upperNo=33293&fileTy=ATTACH&fileNo=2"
+        },
+        {
+          "title": "[오늘의 채권ㆍ외환 메모] (12월18일)",
+          "url": "https://kbthink.com/news-list/view.html?newsId=20261218072148158"
+        },
+        {
+          "title": "우리금융硏, 12월 코스피 5500·환율 1325원 전망…美 추가 긴축 변수",
+          "url": "https://megaeconomy.co.kr/news/newsview.php?ncode=1065587642868153"
         },
         {
           "title": "원/달러 환율 1,329.70원 (-7.80원) KOSPI 5,221.17 (+305.49, +6.21%) KOSDAQ",
           "url": "https://file.hanaw.com/download/research/FileServer/WEB/info/daily/2026/11/30/Daily_261201.pdf"
         },
         {
-          "title": "kr.tradingview.com",
-          "url": "https://kr.tradingview.com/symbols/TMX-CGF1%21/contracts"
+          "title": "일본은행(BOJ) 31년 만에 1.50% 인상·미 국채 10Y 4.98% 고금리 시대 — 배당·채권 ETF 듀레이션과 환노출 점검 기준",
+          "url": "https://www.dividend-nomad.com/2026/12/boj-31-150-10y-498-etf.html"
         }
       ]
     }
@@ -95,30 +95,30 @@
       "criteria": "월배당 중 1·2년 주가 원금 이상, 1년 보유 원금 유지율 90% 이상, 1년 낙폭 -25% 이내 → 배당률 높은 순",
       "picks": [
         {
-          "symbol": "0089D0",
-          "name": "KODEX 금융고배당TOP10",
-          "rank": 2,
-          "votes": 3,
-          "reason": "금융주 배당이 재원이라 원금을 지키며 월배당을 받기에 적합합니다.",
-          "caution": "금융 업종에 집중되어 업황 영향이 큰 위험이 있습니다.",
-          "dissent": ""
-        },
-        {
           "symbol": "0052D0",
           "name": "TIGER 코리아배당다우존스",
-          "rank": 3,
+          "rank": 2,
           "votes": 3,
-          "reason": "국내 고배당 지수를 실물로 따르고 배당이 늘고 있는 점이 강점입니다.",
-          "caution": "국내 주식시장 급락 시 주가가 함께 흔들릴 수 있습니다.",
+          "reason": "커버드콜 없이 국내 배당주의 배당이 재원이라는 점이 강점입니다.",
+          "caution": "최대낙폭이 기준선에 가까워 주가 하락 위험이 있습니다.",
           "dissent": ""
         },
         {
-          "symbol": "466940",
-          "name": "TIGER 은행고배당플러스TOP10",
+          "symbol": "091170",
+          "name": "KODEX 은행",
+          "rank": 3,
+          "votes": 3,
+          "reason": "은행주 배당이 재원이고 배당이 늘며 원금이 유지된 점이 강점입니다.",
+          "caution": "은행 업종에 집중되어 업황에 따른 낙폭 위험이 있습니다.",
+          "dissent": ""
+        },
+        {
+          "symbol": "484880",
+          "name": "SOL 금융지주플러스고배당",
           "rank": 4,
           "votes": 3,
-          "reason": "은행주 배당이 재원이며 원금을 지키며 배당이 늘어 온 점이 강점입니다.",
-          "caution": "은행주에 쏠려 있어 업종 부진 시 타격이 클 수 있습니다.",
+          "reason": "금융지주 배당이 재원이고 배당 증가와 원금 유지가 확인됩니다.",
+          "caution": "금융지주에 집중되고 최대낙폭이 기준선에 걸쳐 있습니다.",
           "dissent": ""
         }
       ]
@@ -134,8 +134,8 @@
           "name": "KODEX 200",
           "rank": 1,
           "votes": 3,
-          "reason": "국내 대표 지수를 실물로 추종하고 유동성이 커 장기 성장에 적합합니다.",
-          "caution": "국내 증시 변동성이 커진 국면이라 단기 급락 위험이 있습니다.",
+          "reason": "코스피200 대표 상품으로 규모와 유동성이 커 장기 성장에 적합합니다.",
+          "caution": "최근 국내 주식 조정이 깊어 단기 변동 위험이 있습니다.",
           "dissent": ""
         },
         {
@@ -143,8 +143,8 @@
           "name": "TIGER 미국나스닥100",
           "rank": 2,
           "votes": 3,
-          "reason": "나스닥100을 추종하는 대표 상품으로 장기 성장 목적에 적합합니다.",
-          "caution": "최근 1년 총수익이 마이너스로, 기술주 조정과 환율 변동 영향을 받았습니다.",
+          "reason": "나스닥100에 직접 투자하는 대표 지수형 상품이라는 점이 강점입니다.",
+          "caution": "최근 1년 총수익이 마이너스로, 미국 주식 조정과 원화 강세에 따른 환손실이 원인입니다.",
           "dissent": ""
         },
         {
@@ -152,8 +152,8 @@
           "name": "TIGER 미국S&P500",
           "rank": 3,
           "votes": 3,
-          "reason": "S&P500을 실물로 추종하는 대형·저비용 상품으로 장기 보유에 적합합니다.",
-          "caution": "최근 1년 총수익이 마이너스로, 미국 증시 조정과 환율 변동 영향을 받았습니다.",
+          "reason": "S&P500 대표 상품으로 규모가 크고 구조가 단순해 장기 보유에 적합합니다.",
+          "caution": "최근 1년 총수익이 마이너스로, 미국 주식 조정과 원화 강세에 따른 환손실이 원인입니다.",
           "dissent": ""
         }
       ]
@@ -169,26 +169,26 @@
           "name": "WON 전단채플러스액티브",
           "rank": 1,
           "votes": 3,
-          "reason": "단기 전단채 중심이라 변동성이 매우 낮아 현금성 방어에 적합합니다.",
-          "caution": "편입 기업어음의 신용 위험이 있습니다.",
+          "reason": "전단채 중심이라 변동성과 주식 상관이 매우 낮아 방어에 적합합니다.",
+          "caution": "단기 회사채를 담아 발행사 신용위험이 있습니다.",
           "dissent": ""
         },
         {
           "symbol": "488770",
           "name": "KODEX 머니마켓액티브",
-          "rank": 2,
+          "rank": 3,
           "votes": 3,
-          "reason": "규모가 큰 머니마켓형으로 변동성이 낮고 유동성이 풍부한 점이 강점입니다.",
-          "caution": "금리가 내려가면 수익도 함께 낮아질 수 있습니다.",
+          "reason": "규모가 큰 머니마켓 상품으로 변동성이 낮고 유동성이 풍부합니다.",
+          "caution": "",
           "dissent": ""
         },
         {
           "symbol": "481050",
           "name": "KODEX CD1년금리플러스액티브(합성)",
-          "rank": 3,
+          "rank": 4,
           "votes": 3,
-          "reason": "CD1년 금리를 추종해 변동성이 낮고 안정적인 현금성 수익이 강점입니다.",
-          "caution": "합성형이라 스왑 거래상대방 위험이 있습니다.",
+          "reason": "CD 1년 금리를 매일 쌓는 저변동 금리형으로 방어 목적에 적합합니다.",
+          "caution": "합성 스왑 구조라 거래상대방 위험이 있습니다.",
           "dissent": ""
         }
       ]
@@ -201,13 +201,32 @@
       "name": "TIGER 미국배당다우존스타겟데일리커버드콜",
       "rank": 1,
       "reasons": [
-        "거시·자산배분: 같은 전략의 오래된 상품들이 2년 동안 원금을 지키지 못한 위험이 있습니다 (상장 2년 미만이라 같은 전략의 오래된 상품을 확인했습니다. 참고 표에서 TIGER 미국배당다우존스타겟커버드콜2호의 2Y주가는 -5.2%, KODEX 미국배당다우존스타겟커버드콜의 2Y주가는 -9.0%로 둘 다 원금을 밑돌았습니다. 옵션 매도로 상승분이 제한되는 구조입니다.)",
-        "배당·인컴: 같은 전략의 오래된 상품들이 2년 동안 원금을 지키지 못해 월배당 원금 유지에 위험이 있습니다 (상장 2년 미만 상품입니다. 같은 미국배당다우존스 타겟 커버드콜 전략의 TIGER 미국배당다우존스타겟커버드콜2호는 2Y주가 -5.2%, KODEX 미국배당다우존스타겟커버드콜은 -9.0%로 원금을 밑돌았습니다(참고표). 이 상품은 1Y배당률 12.6%, 1Y주가 1.8%입니다. 옵션 기초자산·매도 비율은 검색 한도로 확인하지 못했습니다.)",
-        "위험관리: 상장 2년 미만이고, 같은 전략의 오래된 상품들이 2년 동안 원금을 지키지 못했습니다. (참고 표의 TIGER 미국배당다우존스타겟커버드콜2호 2Y주가 -5.2%, KODEX 미국배당다우존스타겟커버드콜 2Y주가 -9.0%입니다. 이 상품은 월 1.00%, 연 12% 수준의 배당을 목표로 하며 옵션 프리미엄이 주요 배당 재원입니다(https://www.etoday.co.kr/news/view/2612776). 1Y주가는 +1.8%에 그쳤고 환헤지를 하지 않습니다.)"
+        "거시·자산배분: 같은 전략의 오래된 상품들이 2년 동안 원금을 지키지 못해 원금 유지 목적에 위험이 있습니다. (후보 표의 오래된 같은 전략 상품: TIGER 미국배당다우존스타겟커버드콜2호 2Y주가 -4.0%, KODEX 미국배당다우존스타겟커버드콜 2Y주가 -8.6%. 이 상품은 상장 2년 미만(2Y 수치 없음)이고 1Y주가는 0.3%입니다. 데일리 옵션 매도라 프리미엄 비중이 더 큽니다.)",
+        "배당·인컴: 상장 2년 미만이며 같은 전략의 오래된 상품들이 2년 원금을 지키지 못해 원금이 줄어들 위험이 있습니다. (참고 표에서 같은 미국배당다우존스 타겟 커버드콜 전략의 오래된 상품을 보면 TIGER 미국배당다우존스타겟커버드콜2호의 2Y주가는 -4.0%, KODEX 미국배당다우존스타겟커버드콜은 -8.6%입니다. 이 상품은 2025년 1월 상장(https://www.ntoday.co.kr/news/articleView.html?idxno=113199)이며 연 10% 수준의 옵션 프리미엄을 목표로 데일리 옵션을 매도합니다(https://biz.heraldcorp.com/article/10887718).)",
+        "위험관리: 상장 2년 미만이고, 같은 전략의 오래된 상품들이 2년 동안 원금을 지키지 못해 원금 유지 목적에 맞지 않을 위험이 있습니다. (참고 표에서 같은 미국배당다우존스 타겟커버드콜 전략인 TIGER 미국배당다우존스타겟커버드콜2호의 2Y주가는 -4.0%, KODEX 미국배당다우존스타겟커버드콜은 -8.6%입니다. 이 상품 자체의 1Y주가도 +0.3%에 그칩니다. 월 1% 수준의 배당을 목표로 하는 구조이며 매월 중순에 배당합니다(https://www.metroseoul.co.kr/article/20260929500126).)"
       ]
     }
   ],
   "history": [
+    {
+      "date": "2026-12-19",
+      "added": [
+        "KODEX 은행",
+        "SOL 금융지주플러스고배당"
+      ],
+      "removed": [
+        "KODEX 금융고배당TOP10",
+        "TIGER 은행고배당플러스TOP10"
+      ],
+      "_added_syms": [
+        "091170",
+        "484880"
+      ],
+      "_removed_syms": [
+        "0089D0",
+        "466940"
+      ]
+    },
     {
       "date": "2026-12-12",
       "added": [],
