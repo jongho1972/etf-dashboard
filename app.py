@@ -762,7 +762,7 @@ with tab2:
         <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:14px 18px;border-radius:10px;margin:8px 0 12px 0;word-break:keep-all;overflow-wrap:break-word;">
           <div style="font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:8px;">클로드가 추천하는 포트폴리오</div>
           <div style="font-size:0.9rem;color:var(--text-2);line-height:1.6;">
-            <b>목표 10억</b> — 은퇴 후 <b>현금흐름</b> · <b>하락장 원금 방어</b><br/>
+            <b>목표 {default_cfg["total"] / 1e8:g}억</b> — 은퇴 후 <b>현금흐름</b> · <b>하락장 원금 방어</b><br/>
             <b>구성</b>: {composition}<br/>
             <b>운용</b>: 세후 월 약 {default_monthly / 10_000:,.0f}만원 배당(최근 1년 지급액 기준)을 생활비로 쓰고, 하락장엔 현금 버퍼 사용<br/>
             <b>점검</b>: 매 영업일 자동 점검, 기준 미달 시에만 교체 (최근 교체: {last_swap})
